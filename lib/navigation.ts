@@ -168,9 +168,9 @@ export const NAV_SECTIONS: NavSection[] = [
           // { href: "/books-files", label: "Biblioteca" }
 
         {
-          href: "",
+          href: "/birthday",
           label: "Cumpleaños",
-          // module: "Cumpleaños/tal....",
+          module: "MANAGE-BIRTHDAY",
         },
         ],
       },

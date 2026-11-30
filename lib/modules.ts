@@ -160,12 +160,13 @@ export const APP_MODULES = [
     // action: ["create", "update", "delete"],
   },
 
-  {
-    key: "MANAGE-BIRTHDAY",
-    kind: "module",
-    label: "Gestión Cumpleaños",
-    Description: "Gestión post de cumpleaños",
-  },
+{
+  key: "MANAGE-BIRTHDAY",
+  kind: "module",
+  category: "RRHH",                  
+  label: "Gestión Cumpleaños",
+  description: "Gestión post de cumpleaños",  
+},
 
   // ── Administración (capacidades) ──────────────────────
   {
