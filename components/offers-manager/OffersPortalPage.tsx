@@ -1,11 +1,13 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { Card, CardContent } from "../ui/card";
-import { OffersWorkspace } from "./OffersWorkspace";
+import { HunterCatalog } from "./catalog/HunterCatalog";
 import { Badge } from "../ui/badge";
 import { BookOpen, Layers3, Plane, Sparkles } from "lucide-react";
+import { OffersWorkspaceProvider } from "./OffersWorkspaceProvider";
 import { OffersNativeReadOnly } from "./OffersNativeReadOnly";
 
 export function OffersPortalPage() {
@@ -13,15 +15,17 @@ export function OffersPortalPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const activeTab =
-    searchParams.get("tab") === "catalogo" ? "catalogo" : "ofertas";
+  const queryTab = searchParams.get("tab") === "catalogo" ? "catalogo" : "ofertas";
+  const [activeTab, setActiveTab] = useState(queryTab);
+  useEffect(() => setActiveTab(queryTab), [queryTab]);
 
   const handleTabChange = (value: string) => {
+    setActiveTab(value === "catalogo" ? "catalogo" : "ofertas");
     router.replace(`${pathname}?tab=${value}`, { scroll: false });
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 md:p-6 lg:p-8">
+    <OffersWorkspaceProvider><main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 md:p-6 lg:p-8">
       {/* Encabezado */}
       <section className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-background to-background p-6 md:p-8">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
@@ -40,7 +44,7 @@ export function OffersPortalPage() {
 
             <div className="space-y-2">
               <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-                Ofertas y Catálogo de Cazador
+                Offers Manager
               </h1>
               <p className="max-w-xl text-sm leading-6 text-muted-foreground md:text-base">
                 Administra las ofertas de viaje y consulta el catálogo de
@@ -96,7 +100,7 @@ export function OffersPortalPage() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="ofertas" className="mt-5 space-y-4">
+          <TabsContent value="ofertas" forceMount className="mt-5 space-y-4 data-[state=inactive]:hidden">
             <Card className="overflow-hidden border-border/70 shadow-sm">
               <CardContent className="p-0">
                 <div className="flex flex-col gap-2 border-b bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -115,14 +119,13 @@ export function OffersPortalPage() {
                 </div>
 
                 <div className="p-3 md:p-5">
-                  {/* <OffersWorkspace view="offers" /> */}
                   <OffersNativeReadOnly />
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
 
-          <TabsContent value="catalogo" className="mt-5 space-y-4">
+          <TabsContent value="catalogo" forceMount className="mt-5 space-y-4 data-[state=inactive]:hidden">
             <Card className="overflow-hidden border-border/70 shadow-sm">
               <CardContent className="p-0">
                 <div className="flex flex-col gap-2 border-b bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -141,13 +144,13 @@ export function OffersPortalPage() {
                 </div>
 
                 <div className="p-3 md:p-5">
-                  <OffersWorkspace view="catalogo" />
+                  <HunterCatalog active={activeTab === "catalogo"} onOpenOffer={() => handleTabChange("ofertas")} />
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
       </section>
-    </main>
+    </main></OffersWorkspaceProvider>
   );
 }
