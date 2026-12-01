@@ -23,3 +23,14 @@ test('G-F05 gallery route is standalone and never renders Hunter or workspace pr
   const route=fs.readFileSync(path.join(root,'app/(portal)/portal-offers/vitrina/page.tsx'),'utf8');assert(route.includes('<ProductOffersGallery />'));assert(!/HunterCatalog|OffersPortalPage|OffersWorkspaceProvider/.test(route));
   const gallery=fs.readFileSync(path.join(root,'components/offers-manager/gallery/ProductOffersGallery.tsx'),'utf8');assert(!/HunterCatalog|OffersWorkspaceProvider|offersManagerNativeApi/.test(gallery));
 });
+
+test('G-RF01 date grouping preserves year, cross-month and partial dates and removes duplicate ranges',()=>{
+ const {groupDates,datesText,monthsText}=require('../../lib/offers-manager/gallery-dates.ts');
+ const dates=[{departure:'2027-01-31',returnDate:'2027-02-03',text:null},{departure:'2027-01-31',returnDate:'2027-02-03',text:null},{departure:'2028-01-02',returnDate:'2028-01-05',text:null},{departure:null,returnDate:null,text:'12/03 al 15/03'}];
+ const result=groupDates(dates);assert.equal(result.length,3);assert.equal(result[0].ranges.length,1);assert(result[0].ranges[0].includes('febrero'));assert(result[0].month.includes('2027'));assert(result[1].month.includes('2028'));assert.equal(result[2].ranges[0],'12/03 al 15/03');assert(!monthsText({dates}).includes('Fecha por confirmar'));assert(datesText({dates}).includes('12/03 al 15/03'));
+});
+test('G-RF02 reference layout uses nine categories, inline expansion, modal and no assembly copy action',()=>{
+ const read=name=>fs.readFileSync(path.join(root,'components/offers-manager/gallery',name),'utf8');const gallery=read('ProductOffersGallery.tsx'),card=read('ProductOfferCard.tsx'),modal=read('ProductOfferDetail.tsx');
+ for(const c of ['Todos','Nacionales','Punta Cana','Caribe','Panamá','Suramérica','Estados Unidos','Europa','Otros'])assert(gallery.includes(c));
+ assert(gallery.includes('categoria:'));assert(card.includes('aria-expanded'));assert(card.includes('Ver plan →'));assert(modal.includes('Fechas disponibles'));assert(modal.includes('Meses disponibles'));assert(modal.includes('copy={data.message}'));assert(modal.includes('copy={data.paymentPlan}'));assert(!modal.includes('copy={data.assembly}'));assert(!card.includes('<CopyButton text={d.assembly}'));
+});
