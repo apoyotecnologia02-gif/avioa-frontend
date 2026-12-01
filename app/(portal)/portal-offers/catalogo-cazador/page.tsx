@@ -1,4 +1,2 @@
-import { OffersWorkspace } from "@/components/offers-manager/OffersWorkspace";
-export default function Page() {
-  return <OffersWorkspace view="catalogo" />;
-}
+import { redirect } from "next/navigation";
+export default function Page() { redirect("/portal-offers?tab=catalogo"); }

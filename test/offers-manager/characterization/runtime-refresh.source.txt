@@ -1,0 +1,28 @@
+      if (path === "runtime-refresh") {
+        if ((options.method || "GET") !== "GET") return;
+        try {
+          const response = await api.get("/offers-manager/runtime", {
+            responseType: "text",
+          });
+          if (!active) return;
+          const nextHtml = String(response.data)
+            .replaceAll("__OFFERS_RPC_CHANNEL__", channel)
+            .replaceAll("__OFFERS_INITIAL_VIEW__", view);
+          frame.current?.contentWindow?.postMessage(
+            { channel, id, ok: true, data: { refreshed: true } },
+            window.location.origin,
+          );
+          setHtml(nextHtml);
+        } catch (e: any) {
+          if (active)
+            frame.current?.contentWindow?.postMessage(
+              {
+                channel, id, ok: false,
+                status: e.response?.status || 500,
+                error: "No se pudo recargar el catálogo. Intenta de nuevo.",
+              },
+              window.location.origin,
+            );
+        }
+        return;
+      }

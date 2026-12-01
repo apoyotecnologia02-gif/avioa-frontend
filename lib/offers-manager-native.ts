@@ -98,3 +98,17 @@ export const offersManagerNativeApi = {
     return data;
   },
 };
+
+export const offersManagerActions = {
+  async getHistoryPage(offset = 0) { return (await api.get<import('./offers-manager/types').HistoryPage>('/offers-manager/native/history-page', {params: {offset}})).data; },
+  async diagnostics(offer: OfferRecord) { return (await api.post<import('./offers-manager/types').Diagnostics>('/offers-manager/native/offers/diagnostics', {offer})).data; },
+  async message(input: import('./offers-manager/types').MessageRequest) { return (await api.post<import('./offers-manager/types').MessageResponse>('/offers-manager/native/offers/message', input)).data; },
+  async previewImport(input: {revision: number; records: import('./offers-manager/types').ProductRecord[]}) { return (await api.post<import('./offers-manager/types').ProductPreview>('/offers-manager/product-import/preview', input)).data; },
+  async commitImport(input: {revision: number; records: import('./offers-manager/types').ProductRecord[]; selected: number[]}) { return (await api.post<import('./offers-manager/types').ProductCommit>('/offers-manager/product-import/commit', input)).data; },
+  async exportFull() {
+    const response = await api.get<Blob>('/offers-manager/export-full', {responseType: 'blob'});
+    const filename = String(response.headers['content-disposition'] || '').match(/filename="([^"]+)"/)?.[1] || 'AVIOA_migracion_completa.ndjson';
+    return {blob: response.data, filename};
+  },
+};
+export const offersWorkspaceApi = {...offersManagerNativeApi, ...offersManagerActions};

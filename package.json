@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:offers": "node --test test/offers-manager/*.test.cjs",
+    "typecheck:offers": "tsc -p tsconfig.offers-manager.json",
+    "test:offers:browser": "node test/offers-manager/run-browser.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -85,6 +88,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "playwright": "1.62.1",
     "postcss": "^8.5",
     "tailwindcss": "^4.2.0",
     "tw-animate-css": "1.3.3",

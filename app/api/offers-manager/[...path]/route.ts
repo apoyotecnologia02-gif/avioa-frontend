@@ -1,3 +1,4 @@
+import { offersProxyRouteAllowed, offersBackendUrl, offersSameOrigin } from '@/lib/offers-manager/proxy-policy';
 import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,20 +8,9 @@ async function proxy(
 ) {
   const { path } = await context.params;
   const route = path.join("/");
-  if (
-    !/^(runtime|session|state|history|history\/\d+|approve|initialize|workbook-sync|simulation\/query|hunter\/(status|sync)|product-import\/(preview|commit))$/.test(
-      route,
-    )
-  ) {
+  if (!offersProxyRouteAllowed(req.method, route)) {
     return NextResponse.json({ error: "Ruta no encontrada" }, { status: 404 });
   }
-
-  if (
-    (route === "hunter/status" && req.method !== "GET") ||
-    (route === "hunter/sync" && req.method !== "POST") ||
-    (route === "simulation/query" && req.method !== "POST")
-  )
-    return NextResponse.json({ error: "Método no permitido" }, { status: 405 });
   const authorization = req.headers.get("authorization");
   if (!authorization?.startsWith("Bearer "))
     return NextResponse.json(
@@ -29,8 +19,7 @@ async function proxy(
     );
   if (
     req.method !== "GET" &&
-    req.headers.get("origin") &&
-    req.headers.get("origin") !== req.nextUrl.origin
+    !offersSameOrigin(req.headers.get("origin"), req.headers.get("host"), req.nextUrl.protocol)
   )
     return NextResponse.json({ error: "Origen inválido" }, { status: 403 });
   const base =
@@ -41,7 +30,7 @@ async function proxy(
       { status: 503 },
     );
   try {
-    const url = new URL(base.replace(/\/$/, "") + "/offers-manager/" + route);
+    const url = offersBackendUrl(base, route);
     url.search = req.nextUrl.search;
     const body = req.method === "GET" ? undefined : await req.text();
     if (body && Buffer.byteLength(body) > 8_000_000)
@@ -67,6 +56,7 @@ async function proxy(
           response.headers.get("content-type") || "application/json",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
+        ...(response.headers.get("content-disposition") ? {"Content-Disposition": response.headers.get("content-disposition")!} : {}),
       },
     });
   } catch {

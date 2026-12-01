@@ -167,11 +167,11 @@ export const NAV_SECTIONS: NavSection[] = [
           // { href: "/equipment-requests", label: "Solicitud Equipos" },
           // { href: "/books-files", label: "Biblioteca" }
 
-        {
-          href: "/birthday",
-          label: "Cumpleaños",
-          module: "MANAGE-BIRTHDAY",
-        },
+          {
+            href: "/birthday",
+            label: "Cumpleaños",
+            module: "MANAGE-BIRTHDAY",
+          },
         ],
       },
       {
@@ -205,10 +205,9 @@ export const NAV_SECTIONS: NavSection[] = [
           },
 
           {
-          module: "COMMERCIAL-ADMIN",
-          href: "/comercial/FlightBlocking/control", 
-          label: "Bloqueo/Admin",
-
+            module: "COMMERCIAL-ADMIN",
+            href: "/comercial/FlightBlocking/control",
+            label: "Bloqueo/Admin",
           },
           {
             href: "/tutorials",
@@ -326,19 +325,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Producto",
         icon: PackageSearch,
         items: [
-          {
-            href: "/portal-offers/catalogo-cazador",
-            label: "Portal de Ofertas",
-          },
-          {
-            href: "/portal-offers",
-            label: "Ofertas y Catálogo",
-            exact: true,
-          },
-          {
-            href: "/portal-offers/simulador-bot",
-            label: "Simulador BOT",
-          },
+          { href: "/portal-offers", label: "Ofertas y Cazador", exact: true },
         ],
       },
 
