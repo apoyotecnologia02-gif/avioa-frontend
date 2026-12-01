@@ -1,6 +1,6 @@
 /** Explicit same-origin transport allowlist. Catalogue's current legacy routes remain available. */
 export function offersProxyRouteAllowed(method: string, route: string) {
-  const get = /^(runtime|session|state|history|history\/\d+|export-full|hunter\/status|native\/(catalog|session|state|history|history-page|history\/\d+))$/;
+  const get = /^(runtime|session|state|history|history\/\d+|export-full|hunter\/status|native\/(catalog|session|state|history|history-page|history\/\d+|gallery(?:\/p_[A-Za-z0-9_-]{1,2046})?))$/;
   const post = /^(hunter\/sync|native\/catalog\/(message|derived-offer)|approve|initialize|workbook-sync|product-import\/(preview|commit)|native\/offers\/(diagnostics|message))$/;
   return method === 'GET' ? get.test(route) : method === 'PUT' ? ['state', 'native/state'].includes(route) : method === 'POST' ? post.test(route) : false;
 }
