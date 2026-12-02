@@ -1,5 +1,6 @@
 "use client";
 
+import { HorasExtraLiquidacion } from "@/components/nomina/HorasExtraLiquidacion";
 import { ListaPorColaborador } from "@/components/nomina/ListaPorColaborador";
 import { TablaConsolidada } from "@/components/nomina/TablaConsolidada";
 import { Button } from "@/components/ui/button";
@@ -292,6 +293,8 @@ export default function NominaPage() {
           </TabsTrigger>
         </TabsList>
       </Tabs>
+
+      <HorasExtraLiquidacion desde={rango.desde} hasta={rango.hasta} />
 
       {vista === "consolidado" ? (
         <TablaConsolidada novedades={novedades} isLoading={loadingNovedades} />
