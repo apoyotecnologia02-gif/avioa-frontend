@@ -14,6 +14,7 @@ import {
 } from "../ui/select";
 import { Badge } from "../ui/badge";
 import { Checkbox } from "../ui/checkbox";
+import { Input } from "../ui/input";
 
 interface HoraExtra {
   overtimeRequestId: string;
@@ -42,6 +43,8 @@ interface Props {
 
 type Filtro = "pending" | "liquidated" | "all";
 
+type FiltroFecha = "all" | "month" | "range";
+
 export function HorasExtraLiquidacion({ desde, hasta }: Props) {
   const queryClient = useQueryClient();
 
@@ -50,6 +53,10 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
   const [guardando, setGuardando] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(10);
+  const [filtroFecha, setFiltroFecha] = useState<FiltroFecha>("all");
+  const [mesFiltro, setMesFiltro] = useState("");
+  const [fechaDesde, setFechaDesde] = useState("");
+  const [fechaHasta, setFechaHasta] = useState("");
 
   const periodo = `${desde}_${hasta}`;
 
@@ -71,18 +78,45 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
   });
 
   const visibles = useMemo(() => {
-    if (filtro === "pending") {
-      return registros.filter((r) => !r.liquidado);
-    }
+    let resultado = registros;
 
-    if (filtro === "liquidated") {
-      return registros.filter(
+    // 1. Filtrar por estado de liquidación
+    if (filtro === "pending") {
+      resultado = resultado.filter((r) => !r.liquidado);
+    } else if (filtro === "liquidated") {
+      resultado = resultado.filter(
         (r) => r.liquidado && r.periodoLiquidado === periodo,
       );
     }
 
-    return registros;
-  }, [registros, filtro, periodo]);
+    // 2. Filtrar por fecha de trabajo
+    if (filtroFecha === "month" && mesFiltro) {
+      resultado = resultado.filter((r) =>
+        r.date.slice(0, 10).startsWith(mesFiltro),
+      );
+    }
+
+    if (filtroFecha === "range") {
+      resultado = resultado.filter((r) => {
+        const fecha = r.date.slice(0, 10);
+
+        if (fechaDesde && fecha < fechaDesde) return false;
+        if (fechaHasta && fecha > fechaHasta) return false;
+
+        return true;
+      });
+    }
+
+    return resultado;
+  }, [
+    registros,
+    filtro,
+    periodo,
+    filtroFecha,
+    mesFiltro,
+    fechaDesde,
+    fechaHasta,
+  ]);
 
   const totalPaginas = Math.max(1, Math.ceil(visibles.length / porPagina));
 
@@ -97,7 +131,16 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
 
   useEffect(() => {
     setPagina(1);
-  }, [filtro, desde, hasta, porPagina]);
+  }, [
+    filtro,
+    desde,
+    hasta,
+    porPagina,
+    filtroFecha,
+    mesFiltro,
+    fechaDesde,
+    fechaHasta,
+  ]);
 
   useEffect(() => {
     if (pagina > totalPaginas) {
@@ -228,6 +271,87 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
 
           <div className="text-sm text-muted-foreground">
             {pendientesVisibles.length} pendientes disponibles
+          </div>
+        </div>
+
+        <div className="rounded-lg border p-3 space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold">
+              Buscar por fecha de trabajo
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Filtra las horas extra según el dia en que fueron realizados
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="w-full sm:w-[240px] space-y-2">
+              <label className="text-sm font-medium">Tipo de búsqueda</label>
+
+              <Select
+                value={filtroFecha}
+                onValueChange={(value) => {
+                  setFiltroFecha(value as FiltroFecha);
+                  setPagina(1);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+
+                <SelectContent>
+                  <SelectItem value="all">Todas las fechas</SelectItem>
+                  <SelectItem value="month">Mes completo</SelectItem>
+                  <SelectItem value="range">Rango personalizado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {filtroFecha === "month" && (
+              <div className="w-full sm:w-[200px] space-y-2">
+                <label className="text-sm font-medium">Seleccionar mes</label>
+                <Input
+                  type="month"
+                  value={mesFiltro}
+                  onChange={(e) => {
+                    setMesFiltro(e.target.value);
+                    setPagina(1);
+                  }}
+                />
+              </div>
+            )}
+
+            {filtroFecha === "range" && (
+              <>
+                <div className="w-full space-y-2">
+                  <label className="text-sm font-medium">Desde</label>
+
+                  <Input
+                    type="date"
+                    value={fechaDesde}
+                    max={fechaHasta || undefined}
+                    onChange={(e) => {
+                      setFechaDesde(e.target.value);
+                      setPagina(1);
+                    }}
+                  />
+                </div>
+
+                <div className="w-full space-y-2">
+                  <label className="text-sm font-medium">Hasta</label>
+
+                  <Input
+                    type="date"
+                    value={fechaHasta}
+                    min={fechaDesde || undefined}
+                    onChange={(e) => {
+                      setFechaHasta(e.target.value);
+                      setPagina(1);
+                    }}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </div>
 
