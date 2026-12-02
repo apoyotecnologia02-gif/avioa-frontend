@@ -273,6 +273,7 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
                 </th>
                 <th className="p-3 text-left">Colaborador</th>
                 <th className="p-3 text-left">Fecha</th>
+                <th className="p-3 text-left">Motivo</th>
                 <th className="p-3 text-left">Horario</th>
                 <th className="p-3 text-right">Horas</th>
                 <th className="p-3 text-left">Estado</th>
@@ -328,6 +329,8 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
                         `${registro.date.slice(0, 10)}T00:00:00`,
                       ).toLocaleDateString("es-CO")}
                     </td>
+
+                    <td className="p-3">{registro.description}</td>
 
                     <td className="p-3 whitespace-nowrap">
                       {new Date(registro.startTime).toLocaleTimeString(
