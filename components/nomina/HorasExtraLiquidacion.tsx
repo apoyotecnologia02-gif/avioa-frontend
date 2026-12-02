@@ -427,7 +427,7 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
                   }
                   disabled={pagina >= totalPaginas}
                 >
-                  Siguinte
+                  Siguiente
                 </Button>
               </div>
             </div>
