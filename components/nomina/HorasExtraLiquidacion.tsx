@@ -1,10 +1,10 @@
 import { api } from "@/lib/axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "../ui/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
-import { CheckCircle, CheckCircle2, Clock, RefreshCw } from "lucide-react";
+import { CheckCircle2, Clock, RefreshCw } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -48,6 +48,8 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
   const [filtro, setFiltro] = useState<Filtro>("pending");
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
   const [guardando, setGuardando] = useState(false);
+  const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = useState(10);
 
   const periodo = `${desde}_${hasta}`;
 
@@ -81,6 +83,27 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
 
     return registros;
   }, [registros, filtro, periodo]);
+
+  const totalPaginas = Math.max(1, Math.ceil(visibles.length / porPagina));
+
+  const registrosPaginados = useMemo(() => {
+    const inicio = (pagina - 1) * porPagina;
+    return visibles.slice(inicio, inicio + porPagina);
+  }, [visibles, pagina, porPagina]);
+
+  const indiceIncial = visibles.length === 0 ? 0 : (pagina - 1) * porPagina + 1;
+
+  const indiceFinal = Math.min(pagina * porPagina, visibles.length);
+
+  useEffect(() => {
+    setPagina(1);
+  }, [filtro, desde, hasta, porPagina]);
+
+  useEffect(() => {
+    if (pagina > totalPaginas) {
+      setPagina(totalPaginas);
+    }
+  }, [pagina, totalPaginas]);
 
   const pendientesVisibles = visibles.filter((r) => !r.liquidado);
 
@@ -273,7 +296,7 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
                   </td>
                 </tr>
               ) : (
-                visibles.map((registro) => (
+                registrosPaginados.map((registro) => (
                   <tr
                     key={registro.overtimeRequestId}
                     className="border-b last:border-0 hover:bg-muted/30"
@@ -347,6 +370,66 @@ export function HorasExtraLiquidacion({ desde, hasta }: Props) {
             </tbody>
           </table>
         </div>
+        {visibles.length > 0 && (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm text-muted-foreground">
+              Mostrando {indiceIncial}–{indiceFinal} de {visibles.length}{" "}
+              registros
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-2">
+                <span className="whitespace-nowrap text-sm text-muted-foreground">
+                  Registros por página
+                </span>
+
+                <Select
+                  value={String(porPagina)}
+                  onValueChange={(value) => {
+                    setPorPagina(Number(value));
+                    setPagina(1);
+                  }}
+                >
+                  <SelectTrigger className="w-[80px]">
+                    <SelectValue />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPagina((actual) => Math.max(1, actual - 1))}
+                  disabled={pagina === 1}
+                >
+                  Anterior
+                </Button>
+
+                <span className="whitespace-nowrap text-sm">
+                  Página {pagina} de {totalPaginas}
+                </span>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setPagina((actual) => Math.min(totalPaginas, actual + 1))
+                  }
+                  disabled={pagina >= totalPaginas}
+                >
+                  Siguinte
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
