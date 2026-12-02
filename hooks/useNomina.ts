@@ -13,6 +13,36 @@ import { useQuery } from "@tanstack/react-query";
 import { useToast } from "./use-toast";
 import { useState } from "react";
 
+export interface HoraExtraLiquidacion {
+  overtimeRequestId: string;
+  userId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  totalHours: number;
+  description: string;
+  liquidado: boolean;
+  fechaLiquidacion: string | null;
+  periodoLiquidado: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+
+  user: {
+    userId: string;
+    name: string;
+    documentNumber: string | null;
+    position: string | null;
+    area: string | null;
+    department: string | null;
+    legalEntity: string | null;
+    office: string | null;
+  };
+
+  leader: {
+    name: string;
+  };
+}
+
 function buildParams(filtros: FiltrosNomina) {
   return {
     desde: filtros.desde,
@@ -164,5 +194,19 @@ export function useSolicitudesContabilidad(filtros: FiltrosSolicitudes) {
       return data;
     },
     placeholderData: (prev) => prev,
+  });
+}
+
+export function useHorasExtraLiquidacion(desde: string, hasta: string) {
+  return useQuery<HoraExtraLiquidacion[]>({
+    queryKey: ["nomina", "horas-extra-liquidacion", desde, hasta],
+    queryFn: async () => {
+      const { data } = await api.get("/nomina/horas-extra/liquidacion", {
+        params: { desde, hasta },
+        skip401Redirect: true,
+      });
+      return data;
+    },
+    enabled: !!desde && !!hasta && desde <= hasta,
   });
 }
