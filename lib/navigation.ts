@@ -87,7 +87,8 @@ function matchesVisibility(
 
 function filterLeaf(user: UserWithModules | null | undefined, leaf: NavLeaf) {
   if (leaf.module && !hasModuleAccess(user, leaf.module)) return null;
-  if (leaf.requiredModules?.some((module) => !hasModuleAccess(user, module))) return null;
+  if (leaf.requiredModules?.some((module) => !hasModuleAccess(user, module)))
+    return null;
   if (!matchesVisibility(user, leaf.visibility as NavVisibility)) return null;
   return leaf;
 }
@@ -217,6 +218,7 @@ export const NAV_SECTIONS: NavSection[] = [
             label: "Tutoriales",
             icon: BookOpen,
           },
+          { href: "/portal-offers", label: "Ofertas y Cazador", exact: true },
         ],
       },
       {
@@ -328,8 +330,13 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Producto",
         icon: PackageSearch,
         items: [
-          { href: "/portal-offers", label: "Ofertas y Cazador", exact: true },
-          { href: "/portal-offers/vitrina", label: "Vitrina de ofertas", module: "OFFERS", requiredModules: ["OFFERS_INTERNAL"], exact: true },
+          {
+            href: "/portal-offers/ofertas",
+            label: "Admin de ofertas",
+            module: "OFFERS_INTERNAL",
+            // requiredModules: ["OFFERS_INTERNAL"],
+            exact: true,
+          },
         ],
       },
 
