@@ -60,10 +60,11 @@ export function PostCard({ post }: { post: FeedPost }) {
         </div>
       )}
 
-      <div className="p-3 sm:p-4">
+      <div className="p-4 sm:p-5">
+        {/* HEADER */}
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-2.5">
-            <Avatar className="h-9 w-9 shrink-0 ring-2 ring-background">
+          <div className="flex min-w-0 items-start gap-3">
+            <Avatar className="h-10 w-10 shrink-0 ring-2 ring-background">
               <AvatarImage src={post.author.avatarUrl ?? undefined} />
               <AvatarFallback className="bg-primary/10 text-primary">
                 {post.author.name[0]}
@@ -90,6 +91,8 @@ export function PostCard({ post }: { post: FeedPost }) {
                     locale: es,
                   })}
                 </time>
+                {/* <span>·</span> */}
+                {/* <span className="truncate">{post.author.role}</span> */}
               </div>
             </div>
           </div>
@@ -127,14 +130,14 @@ export function PostCard({ post }: { post: FeedPost }) {
         </div>
 
         {post.type === "RECOGNITION" && post.recognizedUser && (
-          <div className="mt-3 flex items-center gap-3 rounded-xl border border-amber-200/60 bg-gradient-to-r from-amber-50 to-amber-100/40 p-2.5 dark:border-amber-900/40 dark:from-amber-950/20 dark:to-amber-900/10">
-            <div className="shrink-0 text-xl">🏆</div>
+          <div className="mt-4 flex items-center gap-3 rounded-xl border border-amber-200/60 bg-gradient-to-r from-amber-50 to-amber-100/40 p-3 dark:border-amber-900/40 dark:from-amber-950/20 dark:to-amber-900/10">
+            <div className="shrink-0 text-2xl">🏆</div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
                 Reconoce a
               </p>
               <div className="flex items-center gap-2">
-                <Avatar className="h-5 w-5 shrink-0">
+                <Avatar className="h-6 w-6 shrink-0">
                   <AvatarImage
                     src={post.recognizedUser.avatarUrl ?? undefined}
                   />
@@ -151,14 +154,14 @@ export function PostCard({ post }: { post: FeedPost }) {
         )}
 
         {post.type === "BIRTHDAY" && post.recognizedUser && (
-          <div className="mt-3 flex items-center gap-3 rounded-xl border border-pink-200/60 bg-gradient-to-r from-pink-50 via-fuchsia-50 to-violet-50 p-3 dark:border-pink-900/40 dark:from-pink-950/20 dark:via-fuchsia-950/10 dark:to-violet-950/20">
-            <div className="text-2xl">🎂</div>
+          <div className="mt-4 flex items-center gap-3 rounded-xl border border-pink-200/60 bg-gradient-to-r from-pink-50 via-fuchsia-50 to-violet-50 p-4 dark:border-pink-900/40 dark:from-pink-950/20 dark:via-fuchsia-950/10 dark:to-violet-950/20">
+            <div className="text-3xl">🎂</div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-pink-700 dark:text-pink-400">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-pink-700 dark:text-pink-400">
                 Hoy celebramos a
               </p>
               <div className="flex items-center gap-2">
-                <Avatar className="h-6 w-6 shrink-0">
+                <Avatar className="h-7 w-7 shrink-0">
                   <AvatarImage
                     src={post.recognizedUser.avatarUrl ?? undefined}
                   />
@@ -166,7 +169,7 @@ export function PostCard({ post }: { post: FeedPost }) {
                     {post.recognizedUser.name[0]}
                   </AvatarFallback>
                 </Avatar>
-                <span className="truncate text-sm font-bold">
+                <span className="truncate text-base font-bold">
                   {post.recognizedUser.name}
                 </span>
               </div>
@@ -176,7 +179,7 @@ export function PostCard({ post }: { post: FeedPost }) {
 
         {post.content && (
           <div
-            className="rich-content mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/90"
+            className="rich-content mt-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/90"
             dangerouslySetInnerHTML={{
               __html: DOMPurify.sanitize(post.content, {
                 ALLOWED_TAGS: [
@@ -200,12 +203,10 @@ export function PostCard({ post }: { post: FeedPost }) {
         )}
 
         {post.attachments?.length > 0 && (
-          <div className="mt-3">
-            <FeedPostAttachments attachments={post.attachments} />
-          </div>
+          <FeedPostAttachments attachments={post.attachments} />
         )}
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-border/60 pt-2">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-border/60 pt-3">
           <div className="min-w-0 flex-1">
             <ReactionBar post={post} />
           </div>
@@ -213,19 +214,23 @@ export function PostCard({ post }: { post: FeedPost }) {
           <div className="flex shrink-0 items-center gap-1">
             <button
               onClick={() => setShowComments((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <MessageCircle className="h-3.5 w-3.5" />
+              <MessageCircle className="h-4 w-4" />
               <span className="hidden sm:inline">
                 {post.commentsCount > 0 ? post.commentsCount : "Comentar"}
               </span>
             </button>
+            {/* <button className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+              <Share2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Compartir</span>
+            </button> */}
           </div>
         </div>
       </div>
 
       {showComments && (
-        <div className="rounded-b-2xl border-t border-border/60 bg-muted/20 px-3 pb-4 pt-1 sm:px-4">
+        <div className="rounded-b-2xl border-t border-border/60 bg-muted/20 px-4 pb-5 pt-1 sm:px-5">
           <CommentSection post={post} />
         </div>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Sparkles } from "lucide-react";
 import { useFeedSocket } from "@/hooks/useFeedSocket";
 import { useFeedStore } from "@/store/feedStore";
@@ -10,8 +10,8 @@ import { FeedSkeleton } from "./FeedSkeleton";
 import { PostCard } from "./PostCard";
 import { FeedQuickActions } from "./FeedQuickActions";
 import { FeedQuickActionsMobile } from "./FeedQuickActionsMobile";
-import { FlightDeals } from "./FlightDeals"; 
 import { cn } from "@/lib/utils";
+import { FlightDeals } from "./FlightDeals";
 
 const scrollbarStyles = `
   [&::-webkit-scrollbar]:w-1.5
@@ -30,7 +30,6 @@ const scrollbarStyles = `
 
 export function FeedList() {
   useFeedSocket();
-  const [isFlightDealsOpen, setIsFlightDealsOpen] = useState(false);
 
   const {
     posts,
@@ -70,14 +69,26 @@ export function FeedList() {
   }, [handleObserver]);
 
   return (
-    <div className="w-full h-full min-w-0 overflow-hidden">
-      <div className="h-full w-full min-w-0">
-        <div className="feed-layout grid h-full min-h-0 w-full min-w-0 gap-4 lg:gap-6">
+    <div className="w-full h-full overflow-hidden">
+      <div className="h-full w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)_300px] gap-4 lg:gap-6 h-full min-h-0">
 
-       
+          {/* ===== COLUMNA IZQUIERDA — FlightDeals ===== */}
+          <aside className="hidden lg:flex min-w-0 min-h-0 h-full flex-col">
+            <div
+              className={cn(
+                "h-full w-full bg-card rounded-2xl border border-border/50 shadow-sm overflow-y-auto",
+                scrollbarStyles,
+              )}
+            >
+              <FlightDeals />
+            </div>
+          </aside>
+
+          {/* ===== COLUMNA CENTRAL — FEED ===== */}
           <main
             className={cn(
-              "feed-main min-w-0 min-h-0 h-full flex flex-col gap-4 overflow-y-auto pr-1 pb-4",
+              "min-w-0 min-h-0 h-full flex flex-col gap-4 overflow-y-auto pr-1 pb-4",
               scrollbarStyles,
             )}
           >
@@ -103,23 +114,19 @@ export function FeedList() {
             )}
           </main>
 
-   
-          <aside className="feed-sidebar hidden lg:grid min-w-0 min-h-0 h-full grid-rows-2 gap-4 lg:gap-6">
+          {/* ===== COLUMNA DERECHA — Cumpleaños + Acciones ===== */}
+          <aside className="hidden lg:grid min-w-0 min-h-0 h-full grid-rows-2 gap-4 lg:gap-6">
             <div className="min-h-0 overflow-hidden">
               <BirthdaysSidebar />
             </div>
             <div className="min-h-0 overflow-hidden">
-              <FeedQuickActions onFlightDealsClick={() => setIsFlightDealsOpen(true)} />
+              <FeedQuickActions />
             </div>
           </aside>
 
         </div>
       </div>
-
       <FeedQuickActionsMobile />
-
-     
-      <FlightDeals open={isFlightDealsOpen} onOpenChange={setIsFlightDealsOpen} />
     </div>
   );
 }
