@@ -333,8 +333,8 @@ export const NAV_SECTIONS: NavSection[] = [
           {
             href: "/portal-offers/ofertas",
             label: "Admin de ofertas",
-            module: "OFFERS_INTERNAL",
-            // requiredModules: ["OFFERS_INTERNAL"],
+            module: "OFFERS",
+            requiredModules: ["OFFERS_INTERNAL"],
             exact: true,
           },
         ],
