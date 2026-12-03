@@ -60,12 +60,9 @@ export function PostCard({ post }: { post: FeedPost }) {
         </div>
       )}
 
-     
       <div className="p-3 sm:p-4">
-
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2.5">
-       
             <Avatar className="h-9 w-9 shrink-0 ring-2 ring-background">
               <AvatarImage src={post.author.avatarUrl ?? undefined} />
               <AvatarFallback className="bg-primary/10 text-primary">
@@ -202,9 +199,8 @@ export function PostCard({ post }: { post: FeedPost }) {
           />
         )}
 
-       
         {post.attachments?.length > 0 && (
-          <div className="mt-3 max-h-[320px] overflow-hidden rounded-xl">
+          <div className="mt-3">
             <FeedPostAttachments attachments={post.attachments} />
           </div>
         )}
