@@ -204,6 +204,10 @@ export const NAV_SECTIONS: NavSection[] = [
             label: "Ver vuelos",
           },
           {
+            href: "citas-medellin",
+            label: "Citas Medellín",
+          },
+          {
             href: "/comercial/FlightBlocking",
             label: "Bloqueo de vuelos",
           },
