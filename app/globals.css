@@ -264,8 +264,12 @@
   outline: none;
 }
 
+.feed-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
 
-
-
-
-
+@media (min-width: 1024px) {
+  .feed-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
