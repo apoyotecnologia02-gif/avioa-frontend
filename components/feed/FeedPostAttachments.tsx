@@ -32,7 +32,7 @@ function ImageGrid({ images }: { images: FeedAttachment[] }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   const gridClass = cn(
-    "grid gap-1.5 overflow-hidden rounded-xl",
+    "grid gap-2 overflow-hidden rounded-xl",
     images.length === 1 && "grid-cols-1",
     images.length === 2 && "grid-cols-2",
     images.length === 3 && "grid-cols-3",
@@ -48,15 +48,21 @@ function ImageGrid({ images }: { images: FeedAttachment[] }) {
             type="button"
             onClick={() => setOpenIdx(i)}
             className={cn(
-              "relative overflow-hidden bg-muted",
-              images.length === 1 ? "aspect-vide" : "aspect-square",
+              "relative flex overflow-hidden bg-muted/30 rounded-lg w-full",
+              images.length === 1 ? "max-h-[500px]" : "aspect-square"
             )}
           >
             <img
               src={img.url}
               alt={img.fileName}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform hover:scale-[1.02]"
+              className={cn(
+                "transition-transform hover:scale-[1.02]",
+                
+                images.length === 1 
+                  ? "w-full h-auto object-contain max-h-[500px]" 
+                  : "h-full w-full object-cover"
+              )}
             />
           </button>
         ))}
