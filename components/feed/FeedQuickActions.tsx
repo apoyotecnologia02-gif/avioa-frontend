@@ -12,8 +12,7 @@ import {
 } from "lucide-react";
 import { AbsencesModal } from "@/components/leaves-container/page";
 import { CertificatesModal } from "@/components/certficados/page";
-import { FlightDeals } from "./FlightDeals";
-
+import { cn } from "@/lib/utils";
 
 interface FeedQuickActionsProps {
   onFlightDealsClick?: () => void;
@@ -47,12 +46,6 @@ export function FeedQuickActions({
       label: "Certificados laborales",
       onClick: () => router.push("/certificados"),
     },
-
-    {
-      icon: Plane,
-      label: "Ofertas de vuelos",
-      onClick: onFlightDealsClick,
-    },
   ];
 
   return (
@@ -78,7 +71,7 @@ export function FeedQuickActions({
           ))}
 
           {/* Botón de Ofertas de vuelos — solo mobile */}
-          {/* {onFlightDealsClick && (
+          {onFlightDealsClick && (
             <button
               onClick={onFlightDealsClick}
               className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/60 transition-colors text-sm text-muted-foreground group text-left lg:hidden"
@@ -88,7 +81,7 @@ export function FeedQuickActions({
                 Ofertas de vuelos
               </span>
             </button>
-          )} */}
+          )}
         </div>
       </div>
 
