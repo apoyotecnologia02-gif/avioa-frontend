@@ -57,6 +57,7 @@ function getBreadcrumbs(pathname: string): Breadcrumb[] {
     certificados: "Certificados",
     "avi-click": "Avi Click",
     transfers: "Traslados",
+    "portal-offers": "Ofertas",
   };
 
   let currentPath = "";

@@ -1,0 +1,32 @@
+// Isolated integration harness. Real Nest module, full disposable schema and synthetic corporate users.
+const path=require('node:path'),fs=require('node:fs');
+const {offer,payload}=require('./fixtures.cjs');
+async function startBackend(dir,url,port){
+ const u=new URL(url);if(!['127.0.0.1','localhost','[::1]'].includes(u.hostname)||u.pathname!=='/offers_phase6_test')throw Error('Only explicit disposable loopback offers_phase6_test is allowed.');
+ const req=module.require.bind(module);const load=p=>req(path.join(dir,p));
+ load('node_modules/reflect-metadata');process.env.SKIP_ENV_VALIDATION='true';process.env.CAZADOR_SYNC_ENABLED='false';process.env.OFFERS_BOT_API_ENABLED='false';process.env.JWT_SECRET='synthetic_phase6_fixture_secret_not_deployable';
+ const {PrismaClient}=load('dist/generated/prisma/client.js'),{PrismaPg}=load('node_modules/@prisma/adapter-pg');
+ const prisma=new PrismaClient({adapter:new PrismaPg({connectionString:url})});await prisma.$connect();
+ const {execFileSync}=require('node:child_process');
+ execFileSync(process.execPath,[path.join(dir,'node_modules/prisma/build/index.js'),'migrate','deploy','--config','prisma.config.mjs'],{cwd:dir,env:{...process.env,DATABASE_URL:url,SKIP_ENV_VALIDATION:'true'},stdio:'pipe'});
+ const users={writer:{id:'fixture-writer',email:'fixture@example.invalid',firstName:'Equipo',lastName:'Producto',name:'Equipo Producto',role:'ADMIN',status:'ACTIVE',modulePermissions:[]},reader:{id:'fixture-reader',email:'reader@example.invalid',firstName:'Consulta',lastName:'Fixture',name:'Consulta Fixture',role:'EMPLOYEE',status:'ACTIVE',modulePermissions:[{module:'OFFERS',canAccess:true,actions:[]},{module:'OFFERS_INTERNAL',canAccess:true,actions:[]}]},denied:{id:'fixture-denied',name:'Acceso Denegado Fixture',firstName:'Acceso',lastName:'Denegado',email:'denied@example.invalid',role:'EMPLOYEE',status:'ACTIVE',modulePermissions:[{module:'OFFERS',canAccess:true,actions:['update']}]}};
+ Object.values(users).forEach(u=>u.userId=u.id);
+ for(const user of Object.values(users)){await prisma.user.upsert({where:{userId:user.id},create:{userId:user.id,name:user.name,email:user.email,role:user.role,status:user.status},update:{name:user.name,email:user.email,role:user.role,status:user.status}});await prisma.modulePermission.deleteMany({where:{userId:user.id}});if(user.modulePermissions.length)await prisma.modulePermission.createMany({data:user.modulePermissions.map(p=>({...p,userId:user.id}))});}
+ const db=prisma; // Corporate guard and permissions read the actual disposable database.
+ const {Test}=load('node_modules/@nestjs/testing'),{ValidationPipe}=load('node_modules/@nestjs/common');
+ const {OffersManagerModule}=load('dist/src/modules/offers-manager/offers-manager.module.js'),{PrismaService}=load('dist/src/infrastructure/prisma/prisma.service.js');
+ const m=await Test.createTestingModule({imports:[OffersManagerModule]}).overrideProvider(PrismaService).useValue(db).compile();
+ const app=m.createNestApplication({logger:false});app.setGlobalPrefix('api/v1');app.useGlobalPipes(new ValidationPipe({whitelist:true,forbidNonWhitelisted:true,transform:true}));
+ const express=load('node_modules/express'),server=app.getHttpAdapter().getInstance();let nextDelay=0,forcedError=0,runtimeCalls=0;const requests=[];
+ const rate={id:1,hotel_code:'73440',hotel_name:'Divi Dutch Village Beach Resort',origen:'MDE',destino_vuelo:'AUA',destino_hotel:'AUA',ida:'2027-02-01',regreso:'2027-02-04',noches:3,fecha_consulta:'2026-11-26',moneda:'COP',precio_vuelo:500000,precio_hotel_total:1000000,precio_paquete_persona:1000000,regimen:'DESAYUNO',habitacion:'Doble fixture',deeplink_hotel:'https://viajes.avioa.co/home?distribution=2-0&departureDate=01%2F02%2F2027&arrivalDate=04%2F02%2F2027',cancelacion_gratuita:1};
+ const reset=async(historyCount=1)=>{await prisma.$transaction([prisma.offersAuditHistory.deleteMany(),prisma.offersWorkspaceState.deleteMany(),prisma.offersLegacyRole.deleteMany(),prisma.offersHunterCapture.deleteMany(),prisma.offersHunterSyncState.deleteMany()]);const p=JSON.stringify(payload());await prisma.offersWorkspaceState.create({data:{id:1,revision:historyCount,payload:p,updatedAt:new Date().toISOString()}});for(let n=1;n<=historyCount;n++)await prisma.offersAuditHistory.create({data:{revision:n,actor:'fixture@example.invalid',actorId:'fixture-writer',action:'fixture-initial',createdAt:new Date().toISOString(),payload:p,summary:'Fixture revisión '+n}});await prisma.offersHunterCapture.create({data:{captureDate:'2026-11-26',payload:JSON.stringify([rate]),rates:1,updatedAt:new Date()}});await prisma.offersHunterSyncState.create({data:{id:1,totalRates:1,lastSuccessAt:new Date()}});nextDelay=0;forcedError=0;runtimeCalls=0;requests.length=0;};
+ server.use(express.json());server.use((req,res,next)=>{requests.push({method:req.method,path:req.path});if(req.path==='/api/v1/offers-manager/runtime')runtimeCalls++;if(req.method==='PUT'&&req.path==='/api/v1/offers-manager/native/state'){const delay=nextDelay,error=forcedError;nextDelay=0;forcedError=0;return setTimeout(()=>error?res.status(error).json({message:'Fallo de guardado sintético'}):next(),delay);}next();});
+ server.post('/__fixture/reset',async(req,res)=>{try{await reset(req.body.historyCount||1);res.json({ok:true});}catch(e){res.status(500).json({error:e.message});}});
+ server.post('/__fixture/control',(req,res)=>{nextDelay=req.body.delay||0;forcedError=req.body.error||0;res.json({ok:true});});
+ server.get('/__fixture/state',async(req,res)=>{const state=await prisma.offersWorkspaceState.findUnique({where:{id:1}});res.json({revision:state.revision,payload:JSON.parse(state.payload),captures:await prisma.offersHunterCapture.findMany(),history:await prisma.offersAuditHistory.count(),runtimeCalls,requests});});
+ await reset();await app.listen(port,'127.0.0.1');const sign=load('node_modules/jsonwebtoken').sign;
+ const credentials=Object.fromEntries(Object.entries(users).map(([key,user])=>[key,{user,token:sign({userId:user.id,role:user.role,modulePermissions:user.modulePermissions},process.env.JWT_SECRET,{expiresIn:'1h'})}]));
+ const probe=await fetch('http://127.0.0.1:'+port+'/api/v1/offers-manager/native/session',{headers:{Authorization:'Bearer '+credentials.writer.token}});if(probe.status!==200)throw Error('Fixture auth probe failed '+probe.status+' '+await probe.text());
+ return{credentials,prisma,close:async()=>{await app.close();await prisma.$disconnect();}};
+}
+module.exports={startBackend};

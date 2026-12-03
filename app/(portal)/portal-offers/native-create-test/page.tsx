@@ -1,14 +1,3 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import { OffersNativeEditor } from "@/components/offers-manager/OffersNativeEditor";
-
-export default function NativeCreateTestPage() {
-  const router = useRouter();
-
-  return (
-    <OffersNativeEditor
-      onCancel={() => router.push("/portal-offers/native-test")}
-    />
-  );
-}
+import { redirect } from "next/navigation";
+// The old create test omitted its required save handler. Use the real native workspace.
+export default function NativeCreateTestPage() { redirect("/portal-offers?tab=ofertas"); }

@@ -1,4 +1,9 @@
-import { OffersWorkspace } from "@/components/offers-manager/OffersWorkspace";
+import { OffersNativeReadOnly } from "@/components/offers-manager/OffersNativeReadOnly";
+import { OffersWorkspaceProvider } from "@/components/offers-manager/OffersWorkspaceProvider";
 export default function Page() {
-  return <OffersWorkspace view="offers" />;
+  return (
+    <OffersWorkspaceProvider>
+      <OffersNativeReadOnly />
+    </OffersWorkspaceProvider>
+  );
 }

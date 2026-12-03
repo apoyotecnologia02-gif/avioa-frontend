@@ -43,6 +43,8 @@ export interface NavLeaf {
 
   /** Si no se define, el item es público para cualquier usuario autenticado. */
   module?: AppModuleKey;
+  /** Additional permissions required together with module. */
+  requiredModules?: AppModuleKey[];
   /** true = coincide solo con la ruta exacta */
   exact?: boolean;
 
@@ -85,6 +87,8 @@ function matchesVisibility(
 
 function filterLeaf(user: UserWithModules | null | undefined, leaf: NavLeaf) {
   if (leaf.module && !hasModuleAccess(user, leaf.module)) return null;
+  if (leaf.requiredModules?.some((module) => !hasModuleAccess(user, module)))
+    return null;
   if (!matchesVisibility(user, leaf.visibility as NavVisibility)) return null;
   return leaf;
 }
@@ -167,11 +171,11 @@ export const NAV_SECTIONS: NavSection[] = [
           // { href: "/equipment-requests", label: "Solicitud Equipos" },
           // { href: "/books-files", label: "Biblioteca" }
 
-        {
-          href: "/birthday",
-          label: "Cumpleaños",
-          module: "MANAGE-BIRTHDAY",
-        },
+          {
+            href: "/birthday",
+            label: "Cumpleaños",
+            module: "MANAGE-BIRTHDAY",
+          },
         ],
       },
       {
@@ -209,16 +213,16 @@ export const NAV_SECTIONS: NavSection[] = [
           },
 
           {
-          module: "COMMERCIAL-ADMIN",
-          href: "/comercial/FlightBlocking/control", 
-          label: "Bloqueo/Admin",
-
+            module: "COMMERCIAL-ADMIN",
+            href: "/comercial/FlightBlocking/control",
+            label: "Bloqueo/Admin",
           },
           {
             href: "/tutorials",
             label: "Tutoriales",
             icon: BookOpen,
           },
+          { href: "/portal-offers", label: "Ofertas y Cazador", exact: true },
         ],
       },
       {
@@ -331,17 +335,11 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: PackageSearch,
         items: [
           {
-            href: "/portal-offers/catalogo-cazador",
-            label: "Portal de Ofertas",
-          },
-          {
-            href: "/portal-offers",
-            label: "Ofertas y Catálogo",
+            href: "/portal-offers/ofertas",
+            label: "Admin de ofertas",
+            module: "OFFERS_INTERNAL",
+            // requiredModules: ["OFFERS_INTERNAL"],
             exact: true,
-          },
-          {
-            href: "/portal-offers/simulador-bot",
-            label: "Simulador BOT",
           },
         ],
       },
