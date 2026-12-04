@@ -15,6 +15,7 @@ export enum Area {
   MERCADEO = "Mercadeo",
   TECNOLOGIA = "Tecnología",
   DIRECCION_GERENCIA = "Dirección / Gerencia",
+  ASISTENCIA_GERENCIAL = "ASISTENCIA GERENCIAL",
   GESTION_HUMANA = "Gestión Humana",
   CONTABILIDAD = "Contabilidad",
   SERVICIO_AL_CLIENTE = "Servicio al cliente",
