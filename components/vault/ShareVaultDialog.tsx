@@ -75,8 +75,12 @@ export function ShareVaultDialog({
 
   const departments = useMemo(() => {
     const unique = new Set<string>();
-    users.forEach((u: any) => u.area && unique.add(u.area));
-    return Array.from(unique).sort();
+    users.forEach((user) => {
+      const department = user.department?.trim() || user.area?.trim();
+      if (department) unique.add(department);
+    });
+    unique.add("ASISTENCIA GERENCIAL");
+    return Array.from(unique).sort((a, b) => a.localeCompare(b, "es"));
   }, [users]);
 
   const alreadySharedUserIds = useMemo(
