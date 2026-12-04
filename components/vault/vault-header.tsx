@@ -3,17 +3,22 @@
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
+import { VaultImportDialog } from "./vault-import-dialog";
 
 interface VaultHeaderProps {
   scope: "own" | "shared";
   onCreateNew: () => void;
   onScopeChange: (scope: "own" | "shared") => void;
+  importDisabled: boolean;
+  onImported: () => void | Promise<void>;
 }
 
 export function VaultHeader({
   scope,
   onCreateNew,
   onScopeChange,
+  importDisabled,
+  onImported,
 }: VaultHeaderProps) {
   return (
     <div className="flex flex-col gap-3 border-b bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -38,14 +43,19 @@ export function VaultHeader({
           </TabsList>
         </Tabs>
       </div>
-      <Button
-        size="sm"
-        className="w-full gap-2 sm:w-auto"
-        onClick={onCreateNew}
-      >
-        <Plus className="h-4 w-4" />
-        Nueva contraseña
-      </Button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        {scope === "own" && (
+          <VaultImportDialog disabled={importDisabled} onImported={onImported} />
+        )}
+        <Button
+          size="sm"
+          className="w-full gap-2 sm:w-auto"
+          onClick={onCreateNew}
+        >
+          <Plus className="h-4 w-4" />
+          Nueva contraseña
+        </Button>
+      </div>
     </div>
   );
 }

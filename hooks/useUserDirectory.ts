@@ -6,7 +6,8 @@ export interface DirectoryUser {
   name: string;
   email: string;
   avatarUrl?: string;
-  department?: string;
+  department?: string | null;
+  area?: string | null;
 }
 
 export function useUserDirectory() {
