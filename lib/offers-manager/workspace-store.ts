@@ -80,7 +80,14 @@ export class OffersWorkspaceStore {
   }
   async pollRevision() {
     if (this.view.pending || this.view.error || !this.view.confirmed) return;
-    try {const r = await this.api.getState(); if (r.revision !== this.view.confirmed?.revision) this.set({teamChange: true});} catch { /* Background notice polling never replaces the active document. */ }
+    try {
+      const r = await this.api.getState();
+      // A poll started before a save must never replace that save or its newer snapshot.
+      if (this.stopped || this.view.pending || this.view.error || !this.view.confirmed || r.revision <= this.view.confirmed.revision) return;
+      if (!this.view.draft && !this.view.editorOpen && !this.view.dirty && !this.view.conflict)
+        this.set({confirmed: r, reloadKey: this.view.reloadKey + 1, teamChange: false});
+      else this.set({teamChange: true});
+    } catch { /* An open draft keeps its original revision for safe per-offer merging. */ }
   }
   async previewImport(records: ProductRecord[]) { await this.queue; if (this.view.pending || this.view.error) throw Error('Resuelve los cambios sin guardar antes de importar.'); return this.api.previewImport({revision: this.view.confirmed!.revision, records}); }
   async commitImport(records: ProductRecord[], selected: number[], revision: number) {
