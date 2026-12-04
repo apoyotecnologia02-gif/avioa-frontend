@@ -66,8 +66,8 @@ export function WorkspaceRecoveryDialog() {
             </DialogTitle>
             <DialogDescription>
               {w.conflict
-                ? "Otro integrante guardó cambios. Descarga tu copia y recarga para comparar. No se sobrescribieron sus cambios."
-                : "Descarga una copia antes de recargar. El borrador local se conserva mientras sigues revisando."}
+                ? "No se pudo combinar el guardado con los cambios del equipo. Descarga tu copia y recarga para comparar. No se sobrescribieron sus cambios."
+                : "Puedes seguir editando y guardar sin recargar: las ofertas distintas se combinan al guardar. Si modificaron la misma oferta u otros datos compartidos incompatibles, se pedirá revisar el conflicto. Descarga una copia antes de recargar; recargar descarta el borrador local."}
             </DialogDescription>
           </DialogHeader>
           {reloadError && <p role="alert">{reloadError}</p>}
