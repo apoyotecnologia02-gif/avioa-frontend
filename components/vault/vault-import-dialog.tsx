@@ -38,9 +38,12 @@ export function VaultImportDialog({
 
   const departments = useMemo(
     () =>
-      Array.from(new Set(users.map(userDepartment).filter(Boolean))).sort(
-        (a, b) => a.localeCompare(b, "es"),
-      ),
+      Array.from(
+        new Set([
+          ...users.map(userDepartment).filter(Boolean),
+          "ASISTENCIA GERENCIAL",
+        ]),
+      ).sort((a, b) => a.localeCompare(b, "es")),
     [users],
   );
   const filteredUsers = useMemo(() => {
