@@ -155,7 +155,8 @@ export function FlightBlockingsDashboard({
           <LinkEditor
             open={true}
             service={(h.editor as any).service}
-            blocks={h.blocks}
+            // blocks={h.blocks}
+             blocks={h.board?.blocks || []} //muestra históricos también
             draft={(h.editor as any).draft}
             onChange={h.updateLinkDraft}
             onSave={(blockId, seats) =>
