@@ -1,16 +1,10 @@
 "use client";
 
-import { AlertTriangle, Link2, Save, X } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, Link2, Save, X, Search, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -46,12 +40,22 @@ export default function LinkEditor({
   error,
   idPrefix = "link-editor",
 }: LinkEditorProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
   const selectedBlock = blocks.find((block) => block.id === draft.blockId);
   const seats = draft.seatsText.trim() ? Number(draft.seatsText) : NaN;
   const validSeats = Number.isSafeInteger(seats) && seats >= 1 && seats <= 500;
   const inactive = service.cancelled || !!service.deletedAt;
   const canSave =
     !!selectedBlock && !selectedBlock.deletedAt && validSeats && !inactive;
+
+  // Filtro de búsqueda para los bloqueos
+  const filteredBlocks = blocks.filter((block) => {
+    if (!searchQuery) return true;
+    const text = `${block.code} ${block.title} ${block.departDate} ${block.returnDate}`.toLowerCase();
+    return text.includes(searchQuery.toLowerCase());
+  });
 
   return (
     <Dialog
@@ -75,7 +79,7 @@ export default function LinkEditor({
             Vincular reserva · {service.avi}
           </DialogTitle>
           <DialogDescription>
-            Selecciona el bloqueo y confirma los pasajeros que ocupan asiento.
+            Busca y selecciona el bloqueo, luego confirma los pasajeros.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -92,42 +96,76 @@ export default function LinkEditor({
           </p>
           <fieldset disabled={busy || inactive} className="min-w-0 space-y-4">
             <legend className="sr-only">Vinculación de la reserva</legend>
-            <div className="space-y-2">
-              <Label htmlFor={`${idPrefix}-block`}>Bloqueo</Label>
-              <Select
-                value={draft.blockId}
-                required
-                disabled={busy || inactive}
-                onValueChange={(blockId) => onChange({ blockId })}
-              >
-                <SelectTrigger id={`${idPrefix}-block`} className="w-full">
-                  <SelectValue placeholder="Selecciona un bloqueo" />
-                </SelectTrigger>
-                <SelectContent>
-                  {blocks.map((block) => (
-                    <SelectItem
-                      key={block.id}
-                      value={block.id}
-                      disabled={!!block.deletedAt}
-                    >
-                      {block.code} · {block.title} · {block.departDate} →{" "}
-                      {block.returnDate || "Sin regreso"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            
+            {/* BUSCADOR Y LISTA DE BLOQUEOS */}
+            <div className="space-y-2 relative">
+              <Label htmlFor={`${idPrefix}-search`}>Buscar Bloqueo</Label>
+              
+              {/* Input del buscador */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id={`${idPrefix}-search`}
+                  type="text"
+                  className="pl-9"
+                  placeholder="Buscar por código, destino o fecha..."
+                  value={isDropdownOpen ? searchQuery : (selectedBlock ? `${selectedBlock.code} · ${selectedBlock.title}` : "")}
+                  onFocus={() => {
+                    setIsDropdownOpen(true);
+                    setSearchQuery("");
+                  }}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onBlur={() => {
+                 
+                    setTimeout(() => setIsDropdownOpen(false), 200);
+                  }}
+                />
+              </div>
+
+          
+              {isDropdownOpen && (
+                <div className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-popover text-popover-foreground shadow-md">
+                  {filteredBlocks.length === 0 ? (
+                    <div className="p-4 text-center text-sm text-muted-foreground">
+                      No se encontraron bloqueos.
+                    </div>
+                  ) : (
+                    <ul className="p-1">
+                      {filteredBlocks.map((block) => (
+                        <li
+                          key={block.id}
+                          className={`relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground ${
+                            block.deletedAt ? "opacity-50 cursor-not-allowed" : ""
+                          } ${draft.blockId === block.id ? "bg-accent/50" : ""}`}
+                          onClick={() => {
+                            if (block.deletedAt) return;
+                            onChange({ blockId: block.id });
+                            setIsDropdownOpen(false);
+                          }}
+                        >
+                          <div className="flex flex-col">
+                            <span className="font-medium">{block.code} · {block.title}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {block.departDate} → {block.returnDate || "Sin regreso"}
+                            </span>
+                          </div>
+                          {draft.blockId === block.id && (
+                            <Check className="ml-auto size-4" />
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
               {!blocks.length && (
                 <p className="text-sm text-muted-foreground">
                   No hay bloqueos disponibles para seleccionar.
                 </p>
               )}
-              {!!draft.blockId && !selectedBlock && (
-                <p className="text-sm text-destructive">
-                  El bloqueo seleccionado ya no está en la lista. Selecciona
-                  otro.
-                </p>
-              )}
             </div>
+
             <div className="space-y-2">
               <Label htmlFor={`${idPrefix}-seats`}>
                 Cupos que ocupa esta reserva
