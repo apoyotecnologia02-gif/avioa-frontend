@@ -78,6 +78,8 @@ export default function VaultPage() {
         onCreateNew={handleCreateNew}
         scope={scope}
         onScopeChange={setScope}
+        importDisabled={isLoading}
+        onImported={reload}
       />
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="hidden xl:block">
