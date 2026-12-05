@@ -200,7 +200,7 @@ export const NAV_SECTIONS: NavSection[] = [
             label: "Ver vuelos",
           },
           {
-            href: "citas-medellin",
+            href: "/citas-medellin",
             label: "Citas Medellín",
           },
           {
@@ -353,7 +353,7 @@ export const NAV_SECTIONS: NavSection[] = [
         module: "COMMERCIAL",
         items: [
           // { href: "/comercial", label: "Resumen", exact: true },
-          { href: "/comercial/ofertas", label: "Ofertas del día" },
+          // { href: "/comercial/ofertas", label: "Ofertas del día" },
           { href: "/comercial/cotizaciones", label: "Cotizaciones" },
           { href: "/comercial/videos", label: "Videos de hoteles" },
           // { href: "/comercial/niltze", label: "Catálogo Niltze" },
