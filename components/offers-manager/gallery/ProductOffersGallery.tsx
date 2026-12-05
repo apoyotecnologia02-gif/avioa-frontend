@@ -43,7 +43,7 @@ const defaultQuery = (): GalleryQuery => ({
   ...galleryDefaults(),
   orden: "relevancia",
 });
-export function ProductOffersGallery() {
+export function ProductOffersGallery({ embedded = false }: { embedded?: boolean } = {}) {
   const [query, setQuery] = useState<GalleryQuery>(defaultQuery);
   const [search, setSearch] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -109,13 +109,17 @@ export function ProductOffersGallery() {
       ...(query.origen ? [query.origen] : []),
     ]),
   ];
+  const Container = embedded ? "section" : "main";
+  const inputClass = embedded ? fieldClass.replace("h-14", "h-10").replace("text-base", "text-sm").replace("rounded-[14px]", "rounded-lg") : fieldClass;
+  const fieldLabelClass = embedded ? labelClass.replace("mb-2", "mb-1") : labelClass;
   return (
-    <main
+    <Container
       data-testid="product-offers-gallery"
-      className="min-h-screen w-full min-w-0 bg-[#f4f5f7] dark:bg-background text-[#19293b] dark:text-foreground"
+      aria-label={embedded ? "Tarifario PRODUCTO" : undefined}
+      className={embedded ? "w-full min-w-0 text-[#19293b] dark:text-foreground" : "min-h-screen w-full min-w-0 bg-[#f4f5f7] dark:bg-background text-[#19293b] dark:text-foreground"}
     >
-      <div className="mx-auto max-w-[1640px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
+      <div className={embedded ? "space-y-3" : "mx-auto max-w-[1640px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"}>
+        {!embedded && <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
           <div>
             <h1 className="max-w-[800px] text-[clamp(2rem,3.5vw,3.5rem)] font-extrabold leading-[1.12] tracking-[-0.035em]">
               Encuentra la oferta ideal
@@ -129,21 +133,21 @@ export function ProductOffersGallery() {
           <div className="rounded-2xl border border-[#e9ecef] dark:border-border bg-white dark:bg-card px-4 py-3 text-sm text-[#77818b] dark:text-muted-foreground">
             📋 Fuente: ofertas de Producto
           </div>
-        </header>
+        </header>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             filter({ search: search.trim() });
           }}
-          className="grid gap-4 rounded-[24px] border border-[#eceef0] dark:border-border bg-white dark:bg-card p-5 shadow-[0_3px_12px_rgba(15,36,52,0.025)] md:grid-cols-[minmax(150px,1fr)_minmax(200px,3fr)_minmax(160px,1fr)]"
+          className={embedded ? "grid gap-3 rounded-xl border border-[#eceef0] dark:border-border bg-white dark:bg-card p-3 md:grid-cols-[minmax(150px,1fr)_minmax(200px,3fr)_minmax(160px,1fr)]" : "grid gap-4 rounded-[24px] border border-[#eceef0] dark:border-border bg-white dark:bg-card p-5 shadow-[0_3px_12px_rgba(15,36,52,0.025)] md:grid-cols-[minmax(150px,1fr)_minmax(200px,3fr)_minmax(160px,1fr)]"}
         >
           <div>
-            <label htmlFor="gallery-origin" className={labelClass}>
+            <label htmlFor="gallery-origin" className={fieldLabelClass}>
               Ciudad de salida
             </label>
             <select
               id="gallery-origin"
-              className={fieldClass}
+              className={inputClass}
               value={query.origen}
               onChange={(e) => filter({ origen: e.target.value })}
             >
@@ -156,12 +160,12 @@ export function ProductOffersGallery() {
             </select>
           </div>
           <div className="min-w-0">
-            <label htmlFor="gallery-search" className={labelClass}>
+            <label htmlFor="gallery-search" className={fieldLabelClass}>
               Destino, hotel o plan
             </label>
             <input
               id="gallery-search"
-              className={fieldClass}
+              className={inputClass}
               value={search}
               maxLength={240}
               onChange={(e) => setSearch(e.target.value)}
@@ -169,12 +173,12 @@ export function ProductOffersGallery() {
             />
           </div>
           <div>
-            <label htmlFor="gallery-sort" className={labelClass}>
+            <label htmlFor="gallery-sort" className={fieldLabelClass}>
               Ordenar
             </label>
             <select
               id="gallery-sort"
-              className={fieldClass}
+              className={inputClass}
               value={query.orden}
               onChange={(e) =>
                 filter({ orden: e.target.value as GalleryOrder })
@@ -383,6 +387,6 @@ export function ProductOffersGallery() {
           />
         )}
       </div>
-    </main>
+    </Container>
   );
 }
