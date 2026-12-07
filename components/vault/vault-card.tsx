@@ -9,6 +9,9 @@ interface VaultCardProps {
   item: VaultItem;
   selected: boolean;
   onSelect: () => void;
+  selectable: boolean;
+  checked: boolean;
+  onToggleChecked: () => void;
 }
 
 function faviconFor(website?: string) {
@@ -22,52 +25,73 @@ function faviconFor(website?: string) {
   }
 }
 
-export function VaultCard({ item, selected, onSelect }: VaultCardProps) {
+export function VaultCard({
+  item,
+  selected,
+  onSelect,
+  selectable,
+  checked,
+  onToggleChecked,
+}: VaultCardProps) {
   const favicon = faviconFor(item.website);
 
   return (
-    <button
-      onClick={onSelect}
-      className={cn(
-        "flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors",
-        selected
-          ? "border-primary bg-accent"
-          : "border-transparent hover:bg-accent/50",
+    <div className="relative">
+      {selectable && (
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={onToggleChecked}
+          onClick={(event) => event.stopPropagation()}
+          aria-label={`Seleccionar ${item.title} para compartir`}
+          className="absolute left-2 top-1/2 z-10 h-4 w-4 -translate-y-1/2 cursor-pointer accent-primary"
+        />
       )}
-    >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted overflow-hidden">
-        {favicon ? (
-          <img src={favicon} alt="h-5 w-5" />
-        ) : (
-          <span className="text-sm font-medium text-muted-foreground">
-            {item.title.charAt(0).toUpperCase()}
-          </span>
+      <button
+        type="button"
+        onClick={onSelect}
+        className={cn(
+          "flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors",
+          selectable && "pl-9",
+          selected
+            ? "border-primary bg-accent"
+            : "border-transparent hover:bg-accent/50",
         )}
-      </div>
+      >
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
+          {favicon ? (
+            <img src={favicon} alt="" className="h-5 w-5" />
+          ) : (
+            <span className="text-sm font-medium text-muted-foreground">
+              {item.title.charAt(0).toUpperCase()}
+            </span>
+          )}
+        </div>
 
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{item.title}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {item.username ?? item.email ?? item.website ?? "-"}
-        </p>
-        {!item.isOwner && (
-          <p className="truncate text-[11px] text-muted-foreground">
-            {item.sharedVia === "direct" &&
-              `Compartida por ${item.sharedByName}`}
-            {item.sharedVia === "department" &&
-              `Compartida con tu área · ${item.sharedByName}`}
-            {item.sharedVia === "both" &&
-              `Compartida directamente y con tu área · ${item.sharedByName}`}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{item.title}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {item.username ?? item.email ?? item.website ?? "-"}
           </p>
-        )}
-      </div>
+          {!item.isOwner && (
+            <p className="truncate text-[11px] text-muted-foreground">
+              {item.sharedVia === "direct" &&
+                `Compartida por ${item.sharedByName}`}
+              {item.sharedVia === "department" &&
+                `Compartida con tu área · ${item.sharedByName}`}
+              {item.sharedVia === "both" &&
+                `Compartida directamente y con tu área · ${item.sharedByName}`}
+            </p>
+          )}
+        </div>
 
-      <div className="flex shrink-0 items-center gap-2">
-        <StrengthDots level={item.strengthLevel} />
-        {item.favorite && (
-          <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
-        )}
-      </div>
-    </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <StrengthDots level={item.strengthLevel} />
+          {item.favorite && (
+            <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
+          )}
+        </div>
+      </button>
+    </div>
   );
 }
