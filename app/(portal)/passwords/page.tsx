@@ -111,6 +111,7 @@ export default function VaultPage() {
               selectedId={selectedId}
               onSelect={handleSelect}
               onCreateNew={handleCreateNew}
+              onShared={reload}
             />
           </div>
         </div>

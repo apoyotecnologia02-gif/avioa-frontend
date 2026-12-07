@@ -5,6 +5,8 @@ import { ScrollArea } from "../ui/scroll-area";
 import { VaultCard } from "./vault-card";
 import { VaultSkeleton } from "./vault-skeleton";
 import { VaultEmpty } from "./vault-empty";
+import { VaultBulkShareDialog } from "./vault-bulk-share-dialog";
+import { useEffect, useMemo, useState } from "react";
 
 interface VaultListProps {
   items: VaultItem[];
@@ -12,6 +14,7 @@ interface VaultListProps {
   selectedId: string | null;
   onSelect: (item: VaultItem) => void;
   onCreateNew: () => void;
+  onShared: () => void | Promise<void>;
 }
 
 export function VaultList({
@@ -20,7 +23,27 @@ export function VaultList({
   selectedId,
   onSelect,
   onCreateNew,
+  onShared,
 }: VaultListProps) {
+  const [selectedVaultIds, setSelectedVaultIds] = useState<string[]>([]);
+  const shareableItems = useMemo(
+    () => items.filter((item) => item.canAdmin),
+    [items],
+  );
+  const shareableIds = useMemo(
+    () => shareableItems.map((item) => item.passwordVaultId),
+    [shareableItems],
+  );
+  const allSelected =
+    shareableIds.length > 0 &&
+    shareableIds.every((id) => selectedVaultIds.includes(id));
+
+  useEffect(() => {
+    setSelectedVaultIds((current) =>
+      current.filter((id) => shareableIds.includes(id)),
+    );
+  }, [shareableIds]);
+
   if (isLoading) {
     return (
       <div className="space-y-2 p-3">
@@ -37,15 +60,55 @@ export function VaultList({
 
   return (
     <ScrollArea className="h-full">
-      <div className="space-y-1 p-3">
-        {items.map((item) => (
-          <VaultCard
-            key={item.passwordVaultId}
-            item={item}
-            selected={item.passwordVaultId === selectedId}
-            onSelect={() => onSelect(item)}
-          />
-        ))}
+      <div className="space-y-2 p-3">
+        {shareableItems.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-card px-3 py-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={() =>
+                  setSelectedVaultIds((current) =>
+                    allSelected
+                      ? current.filter((id) => !shareableIds.includes(id))
+                      : Array.from(new Set([...current, ...shareableIds])),
+                  )
+                }
+                aria-label="Seleccionar todas las credenciales"
+                className="h-4 w-4 cursor-pointer accent-primary"
+              />
+              Seleccionar todas
+            </label>
+            {selectedVaultIds.length > 0 && (
+              <VaultBulkShareDialog
+                vaultIds={selectedVaultIds}
+                onShared={async () => {
+                  setSelectedVaultIds([]);
+                  await onShared();
+                }}
+              />
+            )}
+          </div>
+        )}
+        <div className="space-y-1">
+          {items.map((item) => (
+            <VaultCard
+              key={item.passwordVaultId}
+              item={item}
+              selected={item.passwordVaultId === selectedId}
+              onSelect={() => onSelect(item)}
+              selectable={item.canAdmin}
+              checked={selectedVaultIds.includes(item.passwordVaultId)}
+              onToggleChecked={() =>
+                setSelectedVaultIds((current) =>
+                  current.includes(item.passwordVaultId)
+                    ? current.filter((id) => id !== item.passwordVaultId)
+                    : [...current, item.passwordVaultId],
+                )
+              }
+            />
+          ))}
+        </div>
       </div>
     </ScrollArea>
   );
