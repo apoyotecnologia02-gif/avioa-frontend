@@ -4,6 +4,11 @@ export const formFields:Record<string,FieldDefinition[]> = {
   "general": [
     {
       "key": "title",
+      "label": "Título interno",
+      "kind": "text"
+    },
+    {
+      "key": "commercialTitle",
       "label": "Título comercial",
       "kind": "text"
     },
@@ -396,6 +401,11 @@ export const formFields:Record<string,FieldDefinition[]> = {
     }
   ],
   "message": [
+    {
+      "key": "commercialTitle",
+      "label": "Título comercial",
+      "kind": "text"
+    },
     {
       "key": "description",
       "label": "Descripción comercial",

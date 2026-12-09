@@ -4,6 +4,9 @@ export const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 export const unique = (prefix: string) => prefix + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
 export function asOffer(offer: unknown): OfferDocument {
   const draft = clone(offer) as OfferDocument;
+  // Duplicate the historical name only in this local draft, without a bulk migration.
+  // Once set, editing either title must never synchronize the other one.
+  if (typeof draft.commercialTitle !== 'string') draft.commercialTitle = String(draft.title || '');
   // Original newOffer collections: absent optional fields render empty; existing properties remain intact.
   for (const key of ['periods','variants','promos','charges','includes','excludes','conditions','itinerary']) if (draft[key] === undefined) draft[key] = [];
   return draft;
@@ -26,7 +29,7 @@ export function removePlan(o: OfferDocument, id: string) {
 }
 // EXT-00139: duplication is an unsaved draft, never an immediate POST or a new approval flow.
 export function duplicateOffer(o: OfferDocument): OfferDocument {
-  const cp = clone(o); cp.id = 'PRD-' + Date.now().toString(36).toUpperCase();
+  const cp = asOffer(o); cp.id = 'PRD-' + Date.now().toString(36).toUpperCase();
   cp.title = String(cp.title || '') + ' · copia de ensayo'; cp.source = 'PORTAL_DEMO'; cp.sourceRow = null;
   cp.sourceFile = 'Oferta duplicada en portal'; cp.status = 'BORRADOR'; cp.defaultForDestination = false;
   cp.priceConfirmed = false; cp.availabilityConfirmed = false;
@@ -40,5 +43,5 @@ export function updateList(o: OfferDocument, key: 'includes' | 'excludes' | 'con
 // EXT-00058: same fields, locale, source predicate and insertion order. No hotel search/sorting/pagination.
 export function filterOffers(offers: OfferDocument[], search: string, origin = 'TODOS', source = 'PRODUCTO') {
   const q = search.toLocaleLowerCase('es-CO').trim();
-  return offers.filter(o => (source === 'ARCHIVADOS' ? o.archived : !o.archived) && (!q || [o.title, o.destName, o.origin, o.id, o.dest].join(' ').toLocaleLowerCase('es-CO').includes(q)) && (origin === 'TODOS' || o.origin === origin) && (source === 'ARCHIVADOS' || source === 'TODOS' || (source === 'PILOTOS' ? o.source === 'CAZADOR_PILOTO' : o.source !== 'CAZADOR_PILOTO')));
+  return offers.filter(o => (source === 'ARCHIVADOS' ? o.archived : !o.archived) && (!q || [o.title, o.commercialTitle, o.destName, o.origin, o.id, o.dest].join(' ').toLocaleLowerCase('es-CO').includes(q)) && (origin === 'TODOS' || o.origin === origin) && (source === 'ARCHIVADOS' || source === 'TODOS' || (source === 'PILOTOS' ? o.source === 'CAZADOR_PILOTO' : o.source !== 'CAZADOR_PILOTO')));
 }

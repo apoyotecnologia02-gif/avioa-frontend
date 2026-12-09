@@ -223,7 +223,7 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
             );
           })}
         </nav>
-        {(busy || data?.destinationSummaries) && <section
+        {query.categoria && (busy || data?.destinationSummaries) && <section
           aria-label="Destinos y tarifa más económica"
           data-testid="gallery-destination-summary"
           className="space-y-3"
