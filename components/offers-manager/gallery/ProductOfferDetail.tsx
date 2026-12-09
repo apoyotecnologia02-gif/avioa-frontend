@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AssemblyText } from '../shared/AssemblyText';
 import { galleryApi } from '@/lib/offers-manager/gallery-api';
 import { galleryPrice, galleryPriceBasis, optionLabel } from '@/lib/offers-manager/gallery-view';
 import { errorText } from '@/lib/offers-manager/workspace-store';
@@ -26,7 +27,7 @@ export function ProductOfferDetail({id,title,revision,offer,onClose}:Props) {
  <ModalSection title={bulletin?"Boletín completo para WhatsApp":"Oferta y lo que incluye"} copy={data.message} id="gallery-bot-message">{!bulletin&&<div className="space-y-2"><label htmlFor="gallery-option" className="text-xs font-bold text-[#65737e] dark:text-muted-foreground">Mensaje por fecha u opción</label><select id="gallery-option" value={option} onChange={e=>setOption(e.target.value)} className="w-full rounded-xl border border-[#dfe3e7] dark:border-border bg-white dark:bg-card p-3 text-sm"><option value="">Mensaje completo de la oferta</option>{options.map(o=><option key={o.id} value={o.id}>{optionLabel(o)}</option>)}</select>{data.optionsPageCount>1&&<div className="flex items-center justify-between gap-3 text-xs text-[#65737e] dark:text-muted-foreground"><span>Opciones · {data.optionsPage}/{data.optionsPageCount}</span><div className="flex gap-3"><button type="button" disabled={page<=1} className="text-[#0878bb] dark:text-[#72c6ff] disabled:opacity-40" onClick={()=>{setOption('');setPage(page-1);}}>Anterior</button><button type="button" disabled={page>=data.optionsPageCount} className="text-[#0878bb] dark:text-[#72c6ff] disabled:opacity-40" onClick={()=>{setOption('');setPage(page+1);}}>Siguiente</button></div></div>}</div>}{data.description&&<PlainText text={data.description}/>}<PlainText text={data.message}/></ModalSection>
  {!bulletin&&<><ModalSection title="Fechas disponibles" highlight copy={datesText(data)}><p className="text-sm text-[#455766] dark:text-[#d1d5db]">Te comparto las fechas disponibles de esta oferta.</p><DatesTable data={data}/></ModalSection>
  <ModalSection title="Meses disponibles" copy={monthsText(data)}><PlainText text={monthsText(data)} empty="Consultar meses disponibles con Producto."/></ModalSection></>}
- <ModalSection title="Cómo se arma el plan" id="gallery-assembly"><PlainText text={data.assembly}/><p className="text-xs text-[#77818b] dark:text-muted-foreground">Información interna · solo consulta</p></ModalSection>
+ <ModalSection title="Cómo se arma el plan" id="gallery-assembly"><AssemblyText text={data.assembly}/><p className="text-xs text-[#77818b] dark:text-muted-foreground">Información interna · solo consulta</p></ModalSection>
  <ModalSection title="Plan separe" copy={data.paymentPlan} id="gallery-payment-plan"><PlainText text={data.paymentPlan}/></ModalSection>
  </>}
  <div className="flex justify-end border-t border-[#e8eaed] dark:border-border pt-4"><button type="button" className="rounded-xl bg-[#0878bb] px-4 py-3 text-sm font-bold text-white" onClick={onClose}>Cerrar</button></div></div>
