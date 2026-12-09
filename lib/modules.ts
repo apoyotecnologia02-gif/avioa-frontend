@@ -107,6 +107,14 @@ export const APP_MODULES = [
   },
 
   {
+    key : "DIRECTORY",
+    kind: "module",
+    category: "HERRAMIENTAS",
+    label: "Directorio aVioa",
+    description: "Directorio de proveedores",
+  },
+
+  {
     key: "POINTS",
     kind: "module",
     category: "CONTENIDO",
