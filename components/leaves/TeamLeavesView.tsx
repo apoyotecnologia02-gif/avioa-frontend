@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
+  Pencil,
 } from "lucide-react";
 import { LEAVE_TYPE_META, type LeaveRequest } from "@/types/leaves.types";
 import { LeaveStatusBadge } from "./LeaveStatusBadge";
@@ -19,6 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { hasModuleAccess } from "@/lib/permissions";
 import { MarkNotTakenDialog } from "./MarkNotTakenDialog";
 import { RevertNotTakenDialog } from "./RevertNotTakenDialog";
+import { EditLeaveDialog } from "./EditLeaveDialog";
 
 interface TeamLeavesViewProps {
   leaves: LeaveRequest[];
@@ -67,6 +69,7 @@ export function TeamLeavesView({
   );
 
   const [revertTarget, setRevertTarget] = useState<LeaveRequest | null>(null);
+  const [editTarget, setEditTarget] = useState<LeaveRequest | null>(null);
 
   const puedeMarcarComoNoTomada = (leave: LeaveRequest) => {
     const puede =
@@ -189,6 +192,14 @@ export function TeamLeavesView({
                         )}
                       </p>
                     </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1"
+                      onClick={() => setEditTarget(leave)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
                     {leave.status === "PENDING" ? (
                       <Button size="sm" onClick={() => onReviewClick(leave)}>
                         Revisar
@@ -239,6 +250,17 @@ export function TeamLeavesView({
           open={!!notTakenTarget}
           onOpenChange={(open: any) => !open && setNotTakenTarget(null)}
           onSuccess={onLeaveUpdated}
+        />
+      )}
+
+      {editTarget && (
+        <EditLeaveDialog
+          leave={editTarget}
+          open={!!editTarget}
+          onOpenChange={(open) => !open && setEditTarget(null)}
+          onSuccess={() => {
+            onLeaveUpdated();
+          }}
         />
       )}
 
