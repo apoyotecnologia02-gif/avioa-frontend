@@ -207,6 +207,13 @@ export const NAV_SECTIONS: NavSection[] = [
             href: "/citas-medellin",
             label: "Citas Medellín",
           },
+
+          {
+            href: "/directorio",
+            label: "Directorio",
+            module: "DIRECTORY",
+          },
+
           {
             href: "/comercial/FlightBlocking",
             label: "Bloqueo de vuelos",

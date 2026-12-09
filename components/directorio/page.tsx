@@ -1,0 +1,327 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { useDirectorio } from "@/hooks/useDirectorio";
+import { DirectorioLayout } from "./DirectorioLayout";
+import type { Filters, Lead, ProviderDraft } from "./types";
+import { contactsFromMatrix, type ImportContact } from "./import-utils";
+import { downloadDirectoryCsv } from "./export-csv"; 
+import { toast } from "sonner";
+import * as XLSX from "xlsx";
+
+const emptyLead: ProviderDraft = {
+  company: "",
+  nit: "",
+  address: "",
+  country: "Por confirmar",
+  category: "",
+  destinations: "",
+  contact: "",
+  role: "",
+  email: "",
+  phone: "",
+  whatsapp: "",
+  emergencyEmail: "",
+  emergencyPhone: "",
+  emergencyWhatsapp: "",
+  emergencyAdditional: "",
+  website: "",
+  connectivity: "",
+  commercialConditions: "",
+  tc: "Por evaluar",
+  status: "En proceso",
+  stage: "En proceso",
+  priority: "Media",
+  nextAction: "",
+  nextActionDate: "",
+  notes: "",
+  activityLog: "",
+  paymentMethods: "",
+  creditAvailable: "Por confirmar",
+  creditAmount: "",
+};
+
+export default function DirectorioPage() {
+  const { leads, loading, createLead, updateLead, removeLead, addActivity } =
+    useDirectorio();
+
+  const [filters, setFilters] = useState<Filters>({
+    search: "",
+    country: "Todos los países",
+    category: "Todos los tipos",
+    stage: "Activo",
+    status: "Todos los estados",
+    date: "Todos",
+  });
+
+  const [selected, setSelected] = useState<Lead | null>(null);
+
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editorMode, setEditorMode] = useState<"new" | "edit">("new");
+  const [draft, setDraft] = useState<ProviderDraft>(emptyLead);
+
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isEmailOpen, setIsEmailOpen] = useState(false);
+  const [isCredentialsOpen, setIsCredentialsOpen] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<Lead | null>(null);
+
+  const [importRows, setImportRows] = useState<ImportContact[]>([]);
+  const [importChosen, setImportChosen] = useState<boolean[]>([]);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [importFilename, setImportFilename] = useState("");
+  const [importSheetNames, setImportSheetNames] = useState<string[]>([]);
+  const [importSheetName, setImportSheetName] = useState("");
+  const [importResult, setImportResult] = useState<any>(null);
+
+  const handleReadFile = async (file: File) => {
+    setImportBusy(true);
+    setImportError("");
+    setImportFilename(file.name);
+
+    try {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: "array" });
+      const firstSheet = workbook.SheetNames[0];
+
+      setImportSheetNames(workbook.SheetNames);
+      setImportSheetName(firstSheet);
+
+      const worksheet = workbook.Sheets[firstSheet];
+      const matrix = XLSX.utils.sheet_to_json(worksheet, {
+        header: 1,
+        blankrows: false,
+        defval: "",
+      }) as unknown[][];
+
+      const rows = contactsFromMatrix(matrix);
+      setImportRows(rows);
+      setImportChosen(rows.map(() => true));
+    } catch (e: any) {
+      setImportError(e.message || "Error al leer el archivo");
+      setImportRows([]);
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleImportSave = async () => {
+    setImportBusy(true);
+    const toSave = importRows.filter((_, i) => importChosen[i]);
+
+    let created = 0;
+    for (const row of toSave) {
+      const ok = await createLead(row as any);
+      if (ok) created++;
+    }
+
+    setImportResult({
+      created: Array(created).fill({ id: "1", company: "Ok" }),
+      skipped: Array(toSave.length - created).fill("Error"),
+    });
+    setImportBusy(false);
+  };
+
+  const visible = useMemo(() => {
+    return leads.filter((l) => {
+      if (l.stage !== filters.stage) return false;
+      if (
+        filters.category !== "Todos los tipos" &&
+        l.category !== filters.category
+      )
+        return false;
+      if (filters.status !== "Todos los estados" && l.status !== filters.status)
+        return false;
+      if (
+        filters.country !== "Todos los países" &&
+        l.country !== filters.country
+      )
+        return false;
+
+      if (filters.search) {
+        const s = filters.search.toLowerCase();
+        const match =
+          l.company.toLowerCase().includes(s) ||
+          l.contact.toLowerCase().includes(s) ||
+          l.email.toLowerCase().includes(s);
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [leads, filters]);
+
+  const handleNew = () => {
+    setEditorMode("new");
+    setDraft(emptyLead);
+    setIsEditorOpen(true);
+  };
+
+  const handleEdit = (lead: Lead) => {
+    setEditorMode("edit");
+    setDraft(lead);
+    console.log("Editing lead:", lead.id);
+    setIsEditorOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!draft.company.trim() || !draft.category) {
+      toast.error("Empresa y tipo son obligatorios");
+      return;
+    }
+    let ok;
+    if (editorMode === "new") {
+      ok = await createLead(draft);
+    } else {
+      ok = await updateLead(draft.id!, draft);
+    }
+    if (ok) setIsEditorOpen(false);
+  };
+
+  const handleDelete = async () => {
+    if (!removeTarget) return;
+    const ok = await removeLead(removeTarget.id);
+    if (ok) {
+      setRemoveTarget(null);
+      if (selected?.id === removeTarget.id) setSelected(null);
+    }
+  };
+
+  if (loading)
+    return (
+      <div className="p-10 text-center text-foreground">
+        Cargando directorio...
+      </div>
+    );
+
+  return (
+    <DirectorioLayout
+      username="Tu Usuario"
+      readOnly={false}
+      error=""
+      notice=""
+      leads={leads}
+      visible={visible}
+      selected={selected}
+      filters={filters}
+      countries={Array.from(new Set(leads.map((l) => l.country))).filter(Boolean)}
+      counts={leads.reduce(
+        (acc, lead) => {
+          acc[lead.category] = (acc[lead.category] || 0) + 1;
+          return acc;
+        },
+        {} as Record<string, number>,
+      )}
+      stats={{
+        total: leads.length,
+        connected: leads.filter((l) => l.status === "Conectado").length,
+        pending: leads.filter((l) => l.nextAction).length,
+        highPriority: leads.filter((l) => l.priority === "Alta").length,
+        overdue: 0,
+        dueToday: 0,
+      }}
+      onFilters={setFilters}
+      onStage={(stage) => setFilters((f) => ({ ...f, stage }))}
+      onSelect={setSelected}
+      onCompose={() => setIsEmailOpen(true)}
+      onExport={() => downloadDirectoryCsv(leads)}
+      onImport={() => setIsImportOpen(true)}
+      onNew={handleNew}
+      onSignOut={() => {
+        /* Logout */
+      }}
+      detail={{
+        contactTab: "commercial",
+        onContactTab: () => {},
+        credentials: { portalUrl: "", email: "", password: "" },
+        showPassword: false,
+        onTogglePassword: () => {},
+        onEditCredentials: () => setIsCredentialsOpen(true),
+        files: [],
+        fileActions: {
+          onUpload: () => {},
+          onDownload: () => {},
+          onPreview: () => {},
+          onRemove: () => {},
+        },
+        activityText: "",
+        onActivityText: () => {},
+        onAddActivity: () => {
+          if (selected) addActivity(selected.id, "Prueba");
+        },
+        onEdit: handleEdit,
+        onRemove: setRemoveTarget,
+        onCompose: () => setIsEmailOpen(true),
+      }}
+      editor={{
+        open: isEditorOpen,
+        mode: editorMode,
+        draft,
+        files: [],
+        readOnly: false,
+        onChange: setDraft,
+        onFiles: () => {},
+        onClose: () => setIsEditorOpen(false),
+        onSave: handleSave,
+      }}
+      importer={{
+        state: {
+          open: isImportOpen,
+          rows: importRows,
+          chosen: importChosen,
+          allFields: false,
+          filename: importFilename,
+          sheetNames: importSheetNames,
+          sheetName: importSheetName,
+          busy: importBusy,
+          error: importError,
+          warnings: [],
+          result: importResult,
+        },
+        onClose: () => setIsImportOpen(false),
+        onReadFile: handleReadFile,
+        onSheet: () => {},
+        onAllFields: () => {},
+        onChosen: (i, v) => {
+          const newChosen = [...importChosen];
+          newChosen[i] = v;
+          setImportChosen(newChosen);
+        },
+        onRow: (i, row) => {
+          const newRows = [...importRows];
+          newRows[i] = row;
+          setImportRows(newRows);
+        },
+        onSave: handleImportSave,
+      }}
+      email={{
+        open: isEmailOpen,
+        templateId: "contactos",
+        audience: "Todos",
+        providerId: "",
+        values: {},
+        draft: { to: "", cc: "", subject: "", body: "" },
+        notice: "",
+        onClose: () => setIsEmailOpen(false),
+        onAudience: () => {},
+        onTemplate: () => {},
+        onProvider: () => {},
+        onValue: () => {},
+        onDraft: () => {},
+        onCopy: () => {},
+      }}
+      credentialsEditor={{
+        open: isCredentialsOpen,
+        draft: { portalUrl: "", email: "", password: "" },
+        readOnly: false,
+        showPassword: false,
+        onToggle: () => {},
+        onChange: () => {},
+        onClose: () => setIsCredentialsOpen(false),
+        onSave: () => {},
+      }}
+      removeTarget={removeTarget}
+      onCancelRemove={() => setRemoveTarget(null)}
+      onConfirmRemove={handleDelete}
+    />
+  );
+}
