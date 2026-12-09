@@ -7,7 +7,7 @@ export function GeneralStep({offer, mutate, disabled}: {offer: OfferDocument; mu
   const update = (key: string, value: any) => mutate(o => {o[key] = value;});
   return <div className="space-y-5"><Panel title="Información principal de la oferta"><p className="text-sm text-muted-foreground">Estos datos se usan para buscar la oferta por origen, destino y tipo de producto.</p>
     <Fields definitions={formFields.general} value={offer} update={update} disabled={disabled} />
-    <p className="text-sm text-muted-foreground">El título interno identifica la oferta en Producto. El título comercial se usa en el tarifario y los mensajes generados para clientes. Al abrir una oferta anterior, ambos empiezan con el nombre actual y se editan por separado.</p>
+    <p className="text-sm text-muted-foreground">El título interno identifica la oferta en Producto y aparece en el tarifario PRODUCTO. El título comercial se usa en los mensajes de WhatsApp y las respuestas del bot para clientes. Al abrir una oferta anterior, ambos empiezan con el nombre actual y se editan por separado.</p>
     <Check label="⭐ Respuesta principal para este destino" checked={offer.defaultForDestination} onChange={v => update('defaultForDestination', v)} disabled={disabled} />
     <p className="text-sm text-muted-foreground">Al guardar se usará como respuesta principal para este destino y origen. No envía mensajes a Quantum.</p>
     {!!offer.itinerary?.length && <div><h3 className="font-medium">Destinos del circuito</h3><p>{offer.itinerary.join(' · ')}</p></div>}
