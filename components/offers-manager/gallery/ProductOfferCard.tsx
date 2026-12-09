@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { AssemblyText } from '../shared/AssemblyText';
 import { galleryApi } from '@/lib/offers-manager/gallery-api';
 import { galleryPriceBasis } from '@/lib/offers-manager/gallery-view';
 import { errorText } from '@/lib/offers-manager/workspace-store';
@@ -28,7 +29,7 @@ export function ProductOfferCard({offer,onOpen,revision}:{offer:GalleryOffer;onO
  <PanelBlock title={bulletin?"Contenido del boletín":"Lo que incluye y no incluye"} open={opened.includes('includes')} toggle={()=>toggle('includes')} preview={<p className="line-clamp-4 min-h-[88px] whitespace-pre-wrap break-words px-2 text-sm leading-relaxed text-[#52616e] dark:text-[#d1d5db]">{preview}</p>}>{content(d=><><PlainText text={d.message}/><div className="mt-3"><CopyButton text={d.message}/></div></>)}</PanelBlock>
  {!bulletin&&<PanelBlock title="Fechas disponibles" open={opened.includes('dates')} toggle={()=>toggle('dates')} preview={<div className="rounded-xl border border-[#e5d59f] dark:border-[#806b36] bg-[#fffaf0] dark:bg-[#302819] px-3 py-3 text-xs font-semibold leading-relaxed text-[#826b18] dark:text-[#f0d47c]">{offer.nextDeparture?`Próxima salida: ${formatUpdated(offer.nextDeparture+'T12:00:00-05:00')}. `:''}{offer.totalOptions} opciones disponibles. Despliega para consultar fechas.</div>}>{content(d=><div className="space-y-3"><DatesTable data={d}/>{monthsText(d)&&<><h4 className="text-sm font-bold">Meses disponibles</h4><PlainText text={monthsText(d)}/></>}</div>)}</PanelBlock>}
  <PanelBlock title="Plan separe" arrow open={opened.includes('payment')} toggle={()=>toggle('payment')}>{content(d=><><PlainText text={d.paymentPlan}/><div className="mt-2"><CopyButton text={d.paymentPlan}/></div></>)}</PanelBlock>
- <PanelBlock title="Cómo se arma el plan" arrow open={opened.includes('assembly')} toggle={()=>toggle('assembly')}>{content(d=><><PlainText text={d.assembly}/><p className="mt-2 text-xs text-[#77818b] dark:text-muted-foreground">Información interna · solo consulta</p></>)}</PanelBlock>
+ <PanelBlock title="Cómo se arma el plan" arrow open={opened.includes('assembly')} toggle={()=>toggle('assembly')}>{content(d=><><AssemblyText text={d.assembly}/><p className="mt-2 text-xs text-[#77818b] dark:text-muted-foreground">Información interna · solo consulta</p></>)}</PanelBlock>
  </div><footer className="space-y-3 border-t border-[#e8eaed] dark:border-border px-5 py-4 sm:px-6"><p className="text-xs text-[#77818b] dark:text-muted-foreground">Última fecha de actualización: {formatUpdated(offer.updatedAt)}</p><div className="flex justify-end"><button type="button" className="rounded-xl bg-[#0878bb] px-4 py-3 text-sm font-bold text-white hover:bg-[#06649e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0878bb]" onClick={()=>onOpen('message')}>{bulletin?'Ver boletín':'Ver plan →'}</button></div></footer>
  </article>;
 }
