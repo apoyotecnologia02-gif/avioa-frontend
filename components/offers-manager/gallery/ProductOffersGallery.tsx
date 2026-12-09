@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { galleryApi } from "@/lib/offers-manager/gallery-api";
+import { galleryLoadView, shouldRefreshGallery, type GalleryResult, type GalleryFailure } from "@/lib/offers-manager/gallery-refresh";
 import {
   galleryDefaults,
   galleryPageNumbers,
@@ -13,7 +14,6 @@ import type {
   GalleryCategory,
   GalleryOffer,
   GalleryOrder,
-  GalleryPage,
   GalleryQuery,
   GallerySection,
 } from "@/lib/offers-manager/gallery-types";
@@ -49,38 +49,36 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
   const [query, setQuery] = useState<GalleryQuery>(defaultQuery);
   const [search, setSearch] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [result, setResult] = useState<{
-    key: string;
-    data: GalleryPage;
-  } | null>(null);
-  const [failure, setFailure] = useState<{
-    key: string;
-    message: string;
-  } | null>(null);
+  const [result, setResult] = useState<GalleryResult | null>(null);
+  const [failure, setFailure] = useState<GalleryFailure | null>(null);
   const [selected, setSelected] = useState<{
     offer: GalleryOffer;
     section: GallerySection;
   } | null>(null);
+  const queryKey = JSON.stringify(query);
   const requestKey = JSON.stringify([query, refresh]);
-  const data = result?.key === requestKey ? result.data : null;
+  const { data, error, busy, pending, refreshing } = galleryLoadView(queryKey, requestKey, result, failure);
   const oldData = result?.data;
-  const error = failure?.key === requestKey ? failure.message : "";
-  const busy = !data && !error;
+  const request = useRef({ pending: false, at: 0 });
   const facets = data?.facets || oldData?.facets;
   useEffect(() => {
     const controller = new AbortController();
+    request.current = { pending: true, at: Date.now() };
     galleryApi
       .list(query, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted)
-          setResult({ key: requestKey, data: value });
+          setResult({ key: requestKey, queryKey, data: value });
       })
       .catch((e) => {
         if (!controller.signal.aborted)
           setFailure({ key: requestKey, message: errorText(e) });
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) request.current.pending = false;
       });
-    return () => controller.abort();
-  }, [query, requestKey]);
+    return () => { controller.abort(); request.current.pending = false; };
+  }, [query, queryKey, requestKey]);
   useEffect(() => {
     const t = window.setTimeout(
       () =>
@@ -94,7 +92,12 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
     return () => window.clearTimeout(t);
   }, [search]);
   useEffect(() => {
-    const onFocus = () => setRefresh((v) => v + 1);
+    const onFocus = () => {
+      if (shouldRefreshGallery(document.visibilityState === "visible", request.current.pending, request.current.at, Date.now())) {
+        request.current = { pending: true, at: Date.now() };
+        setRefresh((v) => v + 1);
+      }
+    };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, []);
@@ -117,6 +120,7 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
   return (
     <Container
       data-testid="product-offers-gallery"
+      aria-busy={pending}
       aria-label={embedded ? "Tarifario PRODUCTO" : undefined}
       className={embedded ? "w-full min-w-0 text-[#19293b] dark:text-foreground" : "min-h-screen w-full min-w-0 bg-[#f4f5f7] dark:bg-background text-[#19293b] dark:text-foreground"}
     >
@@ -263,7 +267,9 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
             role="status"
             className="text-sm text-[#77818b] dark:text-muted-foreground"
           >
-            {busy ? (
+            {refreshing ? (
+              "Actualizando ofertas…"
+            ) : busy ? (
               "Consultando ofertas…"
             ) : data ? (
               <>
@@ -296,10 +302,10 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
             <button
               type="button"
               onClick={() => setRefresh((v) => v + 1)}
-              disabled={busy}
+              disabled={pending}
               className="flex items-center gap-1.5 text-xs font-semibold text-[#0878bb] dark:text-[#72c6ff] disabled:opacity-50"
             >
-              <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} />
+              <RefreshCw className={`size-3.5 ${pending ? "animate-spin" : ""}`} />
               Actualizar
             </button>
           </div>
@@ -309,7 +315,7 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
             role="alert"
             className="rounded-2xl border bg-white dark:bg-card p-5"
           >
-            <p>{error}</p>
+            <p>{data ? "No se pudo actualizar. Se conservan los últimos resultados de estos filtros. " : ""}{error}</p>
             <button
               type="button"
               className="mt-2 font-semibold text-[#0878bb] dark:text-[#72c6ff]"
