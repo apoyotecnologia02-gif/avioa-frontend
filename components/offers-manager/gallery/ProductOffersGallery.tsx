@@ -5,6 +5,8 @@ import { galleryApi } from "@/lib/offers-manager/gallery-api";
 import {
   galleryDefaults,
   galleryPageNumbers,
+  galleryPrice,
+  galleryPriceBasis,
 } from "@/lib/offers-manager/gallery-view";
 import { errorText } from "@/lib/offers-manager/workspace-store";
 import type {
@@ -211,6 +213,7 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
                   filter({
                     categoria:
                       c === "Todos" ? undefined : (c as GalleryCategory),
+                    grupo: undefined,
                   })
                 }
                 className={`rounded-full border px-5 py-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-[#0878bb] ${active ? "border-[#0878bb] bg-[#0878bb] text-white" : "border-[#eceef0] dark:border-border bg-white dark:bg-card text-[#52616e] dark:text-[#d1d5db] hover:border-[#0878bb]"}`}
@@ -220,6 +223,41 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
             );
           })}
         </nav>
+        {(busy || data?.destinationSummaries) && <section
+          aria-label="Destinos y tarifa más económica"
+          data-testid="gallery-destination-summary"
+          className="space-y-3"
+        >
+          <h2 className="text-xs font-extrabold uppercase tracking-wide text-[#7b8490] dark:text-muted-foreground">
+            Destinos y tarifa más económica
+          </h2>
+          {busy ? <p role="status" className="text-sm text-muted-foreground">Calculando tarifas por destino…</p> : (
+            <nav aria-label="Filtrar por destino o plan" className="flex flex-wrap gap-2">
+              {data?.destinationSummaries?.map((destination) => {
+                const active = query.grupo === destination.value;
+                return <button
+                  key={destination.value}
+                  type="button"
+                  aria-label={`Filtrar por ${destination.label}`}
+                  aria-pressed={active}
+                  onClick={() => filter({ grupo: active ? undefined : destination.value })}
+                  title={`${destination.offerCount} ofertas · ${destination.prices.map((p) => `${galleryPrice(p)} ${galleryPriceBasis(p)}`).join(' / ')}`}
+                  className={`flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-2.5 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-[#0878bb] ${active ? "border-[#0878bb] bg-[#0878bb]/10 text-[#0878bb] dark:text-[#72c6ff]" : "border-[#e2e5e8] bg-white text-[#52616e] hover:border-[#0878bb] dark:border-border dark:bg-card dark:text-[#d1d5db]"}`}
+                >
+                  <span className="break-words">{destination.label}</span>
+                  {destination.prices.map((price) => <span
+                    key={[price.moneda, price.unidad, price.ocupacion_base].join('|')}
+                    className="font-bold text-[#0878bb] dark:text-[#72c6ff]"
+                  >
+                    {price.moneda === 'COP' ? '$' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(price.valor) : galleryPrice(price)}
+                    {(destination.prices.length > 1 || price.unidad !== 'por_persona') && <span className="ml-1 text-xs font-normal">{galleryPriceBasis(price)}</span>}
+                  </span>)}
+                </button>;
+              })}
+              {!data?.destinationSummaries?.length && <p className="text-sm text-muted-foreground">No hay destinos disponibles con estos filtros.</p>}
+            </nav>
+          )}
+        </section>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p
             role="status"
@@ -238,7 +276,16 @@ export function ProductOffersGallery({ embedded = false }: { embedded?: boolean 
               "No se pudo consultar"
             )}
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {(query.categoria || query.grupo) && <p className="text-xs text-muted-foreground">
+              {query.categoria && <span>Categoría: {query.categoria}</span>}
+              {query.grupo && <span>{query.categoria ? ' · ' : ''}{query.grupo}</span>}
+            </p>}
+            {query.grupo && <button
+              type="button"
+              onClick={() => filter({ grupo: undefined })}
+              className="text-xs font-semibold text-[#0878bb] dark:text-[#72c6ff]"
+            >Todos los destinos</button>}
             <button
               type="button"
               onClick={clear}
