@@ -122,7 +122,7 @@ export function EditLeaveDialog({
         payload.endDate = endDate;
         if (!isVacaciones && startTime && endTime) {
           payload.startTime = startTime;
-          payload.endTiime = endTime;
+          payload.endTime = endTime;
         }
       }
 
