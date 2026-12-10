@@ -44,6 +44,13 @@ export const APP_MODULES = [
     description: "Solicitudes de vacaciones y ausencias",
   },
   {
+    key: "DELETE_LEAVE",
+    kind: "module",
+    category: "RRHH",
+    label: "Eliminar Vacaciones y ausencias",
+    description: "Eliminar vacaciones y ausencias",
+  },
+  {
     key: "OVERTIME",
     kind: "module",
     category: "RRHH",
@@ -168,13 +175,13 @@ export const APP_MODULES = [
     // action: ["create", "update", "delete"],
   },
 
-{
-  key: "MANAGE-BIRTHDAY",
-  kind: "module",
-  category: "RRHH",                  
-  label: "Gestión Cumpleaños",
-  description: "Gestión post de cumpleaños",  
-},
+  {
+    key: "MANAGE-BIRTHDAY",
+    kind: "module",
+    category: "RRHH",
+    label: "Gestión Cumpleaños",
+    description: "Gestión post de cumpleaños",
+  },
 
   // ── Administración (capacidades) ──────────────────────
   {
