@@ -177,6 +177,36 @@ export default function AdminsPage() {
   const singleUserId =
     selection.type === "single" ? selection.user.userId : null;
 
+  const bulkTargets = useMemo(() => {
+    if (selection.type === "multi") return selection.users;
+    if (selection.type === "area") {
+      const selectedKey = areaKey(selection.area);
+      return users.filter(
+        (user) =>
+          user.status === UserStatus.ACTIVE &&
+          user.role !== Role.ADMIN &&
+          !!user.area &&
+          areaKey(user.area) === selectedKey,
+      );
+    }
+    return [];
+  }, [selection, users]);
+
+  const bulkTargetIds = bulkTargets.map((user) => user.userId).sort();
+  const { isFetching: loadingBulkPerms, isError: bulkPermsError } = useQuery({
+    queryKey: ["bulk-user-permissions", bulkTargetIds],
+    enabled: dialogOpen && isBulkMode && bulkTargetIds.length > 0,
+    queryFn: async () => {
+      await Promise.all(
+        bulkTargetIds.map((userId) =>
+          api.get<UsersResponse>(`/admin/users/${userId}/permissions`, {
+            skip401Redirect: true,
+          }),
+        ),
+      );
+    },
+  });
+
   const { data: userPerms, isFetching: loadingPerms } = useQuery({
     queryKey: ["user-permissions", singleUserId],
     enabled: !!singleUserId && dialogOpen,
@@ -233,6 +263,77 @@ export default function AdminsPage() {
         payload.userIds = selection.users.map((u) => u.userId);
       }
 
+      if (isBulkMode) {
+        if (bulkPermsError) throw new Error("No se pudieron cargar permisos");
+
+        const permissionsByUser = await Promise.all(
+          bulkTargets.map(async (user) => {
+            const { data } = await api.get<UsersResponse>(
+              `/admin/users/${user.userId}/permissions`,
+              { skip401Redirect: true },
+            );
+            const modules = new Set<AppModuleKey>(data.modules ?? []);
+            selectedModules.forEach((module) => modules.add(module));
+            const actions: Record<string, AppModuleAction[]> = {};
+            const actionKeys = new Set([
+              ...Object.keys(data.actions ?? {}),
+              ...Array.from(selectedActions.keys()),
+            ]);
+            for (const key of actionKeys) {
+              const merged = new Set<AppModuleAction>([
+                ...(data.actions?.[key as AppModuleKey] ?? []),
+                ...Array.from(selectedActions.get(key as AppModuleKey) ?? []),
+              ]);
+              if (merged.size) actions[key] = Array.from(merged);
+            }
+            return {
+              userId: user.userId,
+              modules: Array.from(modules),
+              actions,
+            };
+          }),
+        );
+
+        // The bulk API replaces permissions. Group equal results so each user
+        // keeps their own existing permissions while receiving the additions.
+        const groups = new Map<string, typeof permissionsByUser>();
+        for (const permissions of permissionsByUser) {
+          const key = JSON.stringify({
+            modules: [...permissions.modules].sort(),
+            actions: Object.fromEntries(
+              Object.entries(permissions.actions)
+                .map(([module, values]) => [module, [...values].sort()])
+                .sort(([a], [b]) => String(a).localeCompare(String(b))),
+            ),
+          });
+          const group = groups.get(key) ?? [];
+          group.push(permissions);
+          groups.set(key, group);
+        }
+        const results = await Promise.all(
+          Array.from(groups.values()).map(async (group) => {
+            const first = group[0];
+            const { data } = await api.put<BulkUpdateResponse>(
+              "/admin/users/permissions/bulk",
+              {
+                userIds: group.map(({ userId }) => userId),
+                modules: first.modules,
+                actions: first.actions,
+              },
+            );
+            return data;
+          }),
+        );
+        return results.reduce<BulkUpdateResponse>(
+          (total, result) => ({
+            updated: total.updated + result.updated,
+            skippedAdmins: total.skippedAdmins + result.skippedAdmins,
+            userIds: [...total.userIds, ...result.userIds],
+          }),
+          { updated: 0, skippedAdmins: 0, userIds: [] },
+        );
+      }
+
       const { data } = await api.put<BulkUpdateResponse>(
         "/admin/users/permissions/bulk",
         payload,
@@ -263,6 +364,7 @@ export default function AdminsPage() {
       }
 
       queryClient.invalidateQueries({ queryKey: ["user-permissions"] });
+      queryClient.invalidateQueries({ queryKey: ["bulk-user-permissions"] });
       queryClient.invalidateQueries({ queryKey: ["admin-users"] });
       closeDialog();
     },
@@ -329,16 +431,7 @@ export default function AdminsPage() {
   }
 
   function handleSave() {
-    if (isBulkMode && selectedModules.size === 0) {
-      const target =
-        selection.type === "area"
-          ? `todos los usuarios del área "${selection.area}"`
-          : `${(selection as { users: User[] }).users.length} usuario(s)`;
-      const ok = window.confirm(
-        `No seleccionaste ningún módulo. Esto ELIMINARÁ todos los permisos de ${target}. ¿Continuar?`,
-      );
-      if (!ok) return;
-    }
+    if (isBulkMode && selectedModules.size === 0) return;
     saveMutation.mutate();
   }
 
@@ -706,9 +799,8 @@ export default function AdminsPage() {
             <DialogDescription>{selectionLabel}</DialogDescription>
             {isBulkMode && (
               <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 mt-2">
-                ⚠️ Los módulos y acciones seleccionados <b>reemplazarán</b> los
-                permisos actuales de todos los usuarios objetivo. Los ADMIN
-                serán omitidos.
+                Marca los permisos que quieres <b>agregar</b>. Cada usuario
+                conservará sus permisos actuales; los ADMIN serán omitidos.
               </p>
             )}
           </DialogHeader>
@@ -746,11 +838,15 @@ export default function AdminsPage() {
 
           {/* Contenido scrollable */}
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-            {loadingPerms ? (
+            {loadingPerms || (isBulkMode && loadingBulkPerms) ? (
               <div className="flex items-center gap-2 py-8 text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Cargando permisos...
               </div>
+            ) : isBulkMode && bulkPermsError ? (
+              <p className="text-sm text-destructive text-center py-8">
+                No se pudieron cargar los permisos actuales. Intenta nuevamente.
+              </p>
             ) : groupedModules.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-8">
                 No hay módulos que coincidan con «{moduleSearch}»
@@ -794,6 +890,11 @@ export default function AdminsPage() {
                 disabled={
                   saveMutation.isPending ||
                   loadingPerms ||
+                  (isBulkMode &&
+                    (loadingBulkPerms ||
+                      bulkPermsError ||
+                      bulkTargets.length === 0 ||
+                      selectedModules.size === 0)) ||
                   (!isBulkMode && !hasChanges)
                 }
               >
