@@ -20,6 +20,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useEffect } from "react";
 import { useNotificationNavigation } from "@/hooks/useNotificationNavigation";
 import { Notification } from "@/types/notification.types";
+import { GlobalSearch } from "@/components/layout/GlobalSearch";
 interface Breadcrumb {
   label: string;
   href?: string;
@@ -113,20 +114,20 @@ export function Header() {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 sm:h-16 sm:px-4 lg:px-6">
       {/* Left side - Breadcrumbs + Menu button */}
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         {/* SidebarTrigger - controla la sidebar de shadcn */}
         <SidebarTrigger className="md:hidden" />
 
-        <span className="truncate text-sm font-medium md:hidden">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium md:hidden">
           {breadcrumbs[breadcrumbs.length - 1]?.label ?? "Portal"}
         </span>
 
         {/* Breadcrumbs - Oculto en móvil */}
-        <nav className="hidden min-w-0 items-center gap-1 truncate text-sm md:flex">
+        <nav className="hidden min-w-0 flex-1 items-center gap-1 truncate text-sm md:flex">
           {breadcrumbs.map((crumb, index) => (
             <span
               key={index}
-              className="flex items-center gap-1 whitespace-nowrap"
+              className={`flex min-w-0 items-center gap-1 whitespace-nowrap ${index === breadcrumbs.length - 1 ? "overflow-hidden" : "shrink-0"}`}
             >
               {index > 0 && (
                 <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
@@ -139,7 +140,7 @@ export function Header() {
                   {crumb.label}
                 </Link>
               ) : (
-                <span className="font-medium text-foreground truncate">
+                <span className="min-w-0 truncate font-medium text-foreground">
                   {crumb.label}
                 </span>
               )}
@@ -149,7 +150,8 @@ export function Header() {
       </div>
 
       {/* Right side actions */}
-      <div className="flex items-center gap-1 lg:gap-2 flex-shrink-0">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:gap-2">
+        <GlobalSearch />
         <ThemeToggle />
 
         <DropdownMenu>
