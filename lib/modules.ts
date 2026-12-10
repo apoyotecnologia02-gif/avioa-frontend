@@ -165,7 +165,14 @@ export const APP_MODULES = [
     description: "Espacio de trabajo del equipo comercial",
     action: ["create", "update", "delete"],
   },
-
+  {
+    key: "BOOK_EDIT_ALLOCATIONS_BLOCKS_COMMERCIAL",
+    kind: "module",
+    category: "HERRAMIENTAS",
+    label: "Editar cupos y reservar bloqueos",
+    description:
+      "A quien se le va a mostrar los botones de Editar cupos y Reservar",
+  },
   {
     key: "COMMERCIAL-ADMIN",
     kind: "module",
