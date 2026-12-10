@@ -45,12 +45,15 @@ import SplitEditor from "./SplitEditor";
 import ManualReservationEditor from "./ManualReservationEditor";
 import AdminDashboard from "./AdminDashboard";
 import { commercialRequest } from "@/lib/commercial/request";
+import { useAuth } from "@/hooks/useAuth";
+import { hasModuleAccess } from "@/lib/permissions";
 
 export function FlightBlockingsDashboard({
   control = false,
 }: {
   control?: boolean;
 }) {
+  const { user } = useAuth();
   const h = useFlightBlockings({ control });
 
   // Estado para el modal de eliminar
@@ -60,6 +63,11 @@ export function FlightBlockingsDashboard({
   // Estados para la importación
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const canSeeEditarCuposAndReservar = hasModuleAccess(
+    user,
+    "BOOK_EDIT_ALLOCATIONS_BLOCKS_COMMERCIAL",
+  );
 
   // --- LÓGICA DE IMPORTAR EXCEL ---
   async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
@@ -73,7 +81,6 @@ export function FlightBlockingsDashboard({
       const formData = new FormData();
       formData.append("file", file);
 
-    
       const res = await fetch("/api/flight-blockings/import", {
         method: "POST",
         body: formData,
@@ -394,26 +401,28 @@ export function FlightBlockingsDashboard({
                     </div>
                   )}
 
-                  <div className="flex gap-2 mt-2">
-                    {h.canAdmin && b.drive && (
+                  {canSeeEditarCuposAndReservar && (
+                    <div className="flex gap-2 mt-2">
+                      {h.canAdmin && b.drive && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => h.openInventoryEditor(b)}
+                        >
+                          Editar cupos
+                        </Button>
+                      )}
                       <Button
-                        variant="outline"
+                        variant="default"
                         size="sm"
                         className="flex-1"
-                        onClick={() => h.openInventoryEditor(b)}
+                        onClick={() => h.openManual(b.id)}
                       >
-                        Editar cupos
+                        <Plus className="h-3 w-3 mr-1" /> Reserva
                       </Button>
-                    )}
-                    <Button
-                      variant="default"
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => h.openManual(b.id)}
-                    >
-                      <Plus className="h-3 w-3 mr-1" /> Reserva
-                    </Button>
-                  </div>
+                    </div>
+                  )}
 
                   <details className="mt-2 text-xs border-t pt-2 group">
                     <summary className="cursor-pointer text-muted-foreground font-medium flex items-center gap-1 hover:text-foreground">
