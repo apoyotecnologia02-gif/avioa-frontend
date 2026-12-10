@@ -450,7 +450,7 @@ export function FlightBlockingsDashboard({
                       )}
                       {b.notes && <p className="italic">{b.notes}</p>}
 
-                      {h.canEdit && (
+                      {h.canEdit && canSeeEditarCuposAndReservar && (
                         <div className="flex gap-2 pt-2">
                           <Button
                             variant="outline"
