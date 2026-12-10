@@ -10,7 +10,6 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    console.log("body", body);
     const authorization = request.headers.get("authorization");
 
     const response = await fetch(`${BACKEND}/leaves/${id}/edit`, {

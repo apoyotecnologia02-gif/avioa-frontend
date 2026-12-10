@@ -11,6 +11,8 @@ import {
   ChevronRight,
   RotateCcw,
   Pencil,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import { LEAVE_TYPE_META, type LeaveRequest } from "@/types/leaves.types";
 import { LeaveStatusBadge } from "./LeaveStatusBadge";
@@ -21,6 +23,9 @@ import { hasModuleAccess } from "@/lib/permissions";
 import { MarkNotTakenDialog } from "./MarkNotTakenDialog";
 import { RevertNotTakenDialog } from "./RevertNotTakenDialog";
 import { EditLeaveDialog } from "./EditLeaveDialog";
+import { APP_MODULE_KEYS } from "@/lib/modules";
+import { toast } from "sonner";
+import { api } from "@/lib/axios";
 
 interface TeamLeavesViewProps {
   leaves: LeaveRequest[];
@@ -70,6 +75,7 @@ export function TeamLeavesView({
 
   const [revertTarget, setRevertTarget] = useState<LeaveRequest | null>(null);
   const [editTarget, setEditTarget] = useState<LeaveRequest | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const puedeMarcarComoNoTomada = (leave: LeaveRequest) => {
     const puede =
@@ -87,7 +93,25 @@ export function TeamLeavesView({
     return canMarkNotTaken && !!leave.notTaken;
   };
 
+  const puedeEleminarLeave = hasModuleAccess(user, "DELETE_LEAVE");
+
   const pending = leaves.filter((l) => l.status === "PENDING");
+
+  const handleDelete = async (id: string) => {
+    setDeletingId(id);
+    try {
+      await api.delete(`/leaves/${id}/delete`, {
+        skip401Redirect: true,
+      });
+
+      toast.success("Ausencia eliminada exitosamente");
+      onLeaveUpdated();
+    } catch (error) {
+      toast.error("No se pudo eliminar la ausencia");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   return (
     <Tabs defaultValue="inbox" className="w-full">
@@ -228,6 +252,23 @@ export function TeamLeavesView({
                       >
                         <RotateCcw className="h-3 w-3" />
                         Revertir no tomada
+                      </Button>
+                    )}
+
+                    {puedeEleminarLeave && (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="gap-1"
+                        onClick={() => handleDelete(leave.leaveRequestId)}
+                        disabled={deletingId === leave.leaveRequestId}
+                      >
+                        {deletingId === leave.leaveRequestId ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                        Eliminar
                       </Button>
                     )}
                   </div>
