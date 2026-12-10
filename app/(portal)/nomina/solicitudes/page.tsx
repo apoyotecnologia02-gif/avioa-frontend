@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Search, FileWarning, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Search,
+  FileWarning,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Trash2,
+} from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,8 +48,23 @@ import {
 import type { FiltrosSolicitudes } from "@/types/nomina.types";
 import { useDirectory } from "@/hooks/useDirectory";
 import { formatDateOnly } from "@/utils/format-date-only";
+import { useAuth } from "@/hooks/useAuth";
+import { hasModuleAccess } from "@/lib/permissions";
+import { api } from "@/lib/axios";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function SolicitudesContabilidadPage() {
+  const { user } = useAuth();
   const [userId, setUserId] = useState<string | undefined>();
   const [area, setArea] = useState<string | undefined>();
   const [tipos, setTipos] = useState<string[]>([]);
@@ -50,6 +72,10 @@ export default function SolicitudesContabilidadPage() {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [page, setPage] = useState(1);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<any | null>(null);
+
+  const puedeEleminarLeave = hasModuleAccess(user, "DELETE_LEAVE");
 
   const { data: colaboradores } = useDirectory();
 
@@ -67,7 +93,7 @@ export default function SolicitudesContabilidadPage() {
     [userId, area, tipos, estados, desde, hasta, page],
   );
 
-  const { data, isLoading } = useSolicitudesContabilidad(filtros);
+  const { data, isLoading, refetch } = useSolicitudesContabilidad(filtros);
 
   const toggleTipo = (tipo: string) => {
     setPage(1);
@@ -89,6 +115,23 @@ export default function SolicitudesContabilidadPage() {
     const set = new Set(colaboradores?.map((c: any) => c.area).filter(Boolean));
     return Array.from(set) as string[];
   }, [colaboradores]);
+
+  const handleDelete = async (id: string) => {
+    setDeletingId(id);
+    try {
+      await api.delete(`/leaves/${id}/delete`, {
+        skip401Redirect: true,
+      });
+
+      toast.success("Ausencia eliminada exitosamente");
+      await refetch();
+      setConfirmTarget(null);
+    } catch (error) {
+      toast.error("No se pudo eliminar la ausencia");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -273,6 +316,7 @@ export default function SolicitudesContabilidadPage() {
                   <TableHead>Tomadas</TableHead>
                   <TableHead>Área</TableHead>
                   <TableHead>Solicitada el</TableHead>
+                  {puedeEleminarLeave && <TableHead></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -322,6 +366,22 @@ export default function SolicitudesContabilidadPage() {
                         month: "short",
                       })}
                     </TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="gap-1"
+                        disabled={deletingId === s.id}
+                        onClick={() => setConfirmTarget(s)}
+                      >
+                        {deletingId === s.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                        Eliminar
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -354,6 +414,112 @@ export default function SolicitudesContabilidadPage() {
           </div>
         </>
       )}
+
+      <AlertDialog
+        open={!!confirmTarget}
+        onOpenChange={(open) => !open && setConfirmTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-destructive" />
+              ¿Eliminar esta ausencia?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. Revisa los datos antes de
+              confirmar
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {confirmTarget && (
+            <div className="space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Colaborador</span>
+                <span className="text-right font-medium">
+                  {confirmTarget.nombreColaborador}
+                  {confirmTarget.documentNumber
+                    ? ` · ${confirmTarget.documentNumber}`
+                    : ""}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Tipo</span>
+                <span className="text-right font-medium">
+                  {confirmTarget.tipoLabel}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Estado</span>
+                <span className="text-right font-medium">
+                  {confirmTarget.statusLabel}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Fechas</span>
+                <span className="text-right font-medium">
+                  {formatDateOnly(confirmTarget.fechaInicio)}
+                  {confirmTarget.fechaInicio !== confirmTarget.fechaFin && (
+                    <> – {formatDateOnly(confirmTarget.fechaFin)}</>
+                  )}
+                  {confirmTarget.horaInicio && (
+                    <div className="text-xs font-normal">
+                      {confirmTarget.horaInicio} – {confirmTarget.horaFin}
+                    </div>
+                  )}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Cantidad</span>
+                <span className="text-right font-medium">
+                  {confirmTarget.cantidad}{" "}
+                  {confirmTarget.unidad === "HORAS" ? "h" : "d"}
+                </span>
+              </div>
+              {confirmTarget.area && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">Área</span>
+                  <span className="text-right font-medium">
+                    {confirmTarget.area}
+                  </span>
+                </div>
+              )}
+              {confirmTarget.motivo && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground">Motivo</span>
+                  <span className="max-h-32 overflow-y-auto whitespace-pre-wrap break-all text-foreground">
+                    {confirmTarget.motivo}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!deletingId}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={!!deletingId}
+              onClick={(e) => {
+                e.preventDefault();
+                if (confirmTarget) handleDelete(confirmTarget.id);
+              }}
+            >
+              {deletingId ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Eliminando...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Sí, eliminar
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
