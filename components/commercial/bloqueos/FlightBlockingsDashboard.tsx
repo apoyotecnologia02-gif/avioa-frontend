@@ -396,7 +396,7 @@ export function FlightBlockingsDashboard({
                   )}
 
                   <div className="flex gap-2 mt-2">
-                    {h.canAdmin && b.drive && (
+                    {false && h.canAdmin && b.drive && ( // no se renderiza el boton de editar cupos desde el drive
                       <Button
                         variant="outline"
                         size="sm"
