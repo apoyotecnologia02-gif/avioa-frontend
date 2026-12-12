@@ -402,18 +402,25 @@ export function FlightBlockingsDashboard({
                     </div>
                   )}
 
-                  <div className="flex gap-2 mt-2">
+                    <div className="flex gap-2 mt-2">
                     {false && h.canAdmin && b.drive && ( // no se renderiza el boton de editar cupos desde el drive
                       <Button
-                        variant="default"
+                        variant="outline"
                         size="sm"
                         className="flex-1"
-                        onClick={() => h.openManual(b.id)}
+                        onClick={() => h.openInventoryEditor(b)}
                       >
-                        <Plus className="h-3 w-3 mr-1" /> Reserva
+                        Editar cupos
                       </Button>
                     )}
-                    
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => h.openManual(b.id)}
+                    >
+                      <Plus className="h-3 w-3 mr-1" /> Reserva
+                    </Button>
                   </div>
                 
 
