@@ -84,6 +84,9 @@ export default function DirectorioPage() {
   const [importSheetNames, setImportSheetNames] = useState<string[]>([]);
   const [importSheetName, setImportSheetName] = useState("");
   const [importResult, setImportResult] = useState<any>(null);
+  const [contactTab, setContactTab] = useState<"commercial" | "emergency">(
+    "commercial",
+  );
 
   const [credentialsDraft, setCredentialsDraft] = useState({
     portalUrl: "",
@@ -281,8 +284,8 @@ export default function DirectorioPage() {
         /* Logout */
       }}
       detail={{
-        contactTab: "commercial",
-        onContactTab: () => {},
+        contactTab: contactTab,
+        onContactTab: (tab) => setContactTab(tab),
         credentials: selectedCredentials,
         showPassword: showPassword,
         onTogglePassword: () => setShowPassword((v) => !v),
