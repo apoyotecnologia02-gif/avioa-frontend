@@ -20,6 +20,7 @@ export type LeaveType =
   | "OBLIGACION_COMO_ACUDIENTE"
   | "CITA_MEDICA_PARTICULAR"
   | "CITA_MEDICA_CON_ESPECIALISTA_EPS"
+  | "CITA_MEDICA_EPS"
   | "OTRO";
 
 interface HrValidationLeave {
@@ -272,12 +273,21 @@ export const LEAVE_TYPE_META: Record<LeaveType, LeaveTypeMeta> = {
   },
   CITA_MEDICA_CON_ESPECIALISTA_EPS: {
     label: "Cita médica con especialista EPS",
-    short: "Cita EPS",
+    short: "Cita con especialista EPS",
     consumesBalance: false,
     needsAttachment: true,
     accent:
       "text-sky-600 bg-sky-50 border-sky-200 dark:bg-sky-900/20 dark:border-sky-800",
     dot: "bg-sky-500",
+  },
+  CITA_MEDICA_EPS: {
+    label: "Cita médica EPS",
+    short: "Cita EPS",
+    consumesBalance: false,
+    needsAttachment: true,
+    accent:
+      "text-cyan-600 bg-cyan-50 border-cyan-200 dark:bg-cyan-900/20 dark:border-cyan-800",
+    dot: "bg-cyan-500",
   },
 };
 

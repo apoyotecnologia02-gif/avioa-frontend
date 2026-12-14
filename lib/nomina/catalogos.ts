@@ -18,6 +18,10 @@ export const CATALOGO_TIPO_NOVEDAD: { value: TipoNovedad; label: string }[] = [
     value: "CITA_MEDICA_CON_ESPECIALISTA_EPS",
     label: "Cita médica con especialista EPS",
   },
+  {
+    value: "CITA_MEDICA_EPS",
+    label: "Cita médica EPS",
+  },
   { value: "OTRO", label: "Otro" },
   { value: "HORAS_EXTRA", label: "Horas extra" },
 ];
