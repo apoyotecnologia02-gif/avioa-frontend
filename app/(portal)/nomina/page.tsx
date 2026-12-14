@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useGetUsers } from "@/hooks/useGetUsers";
+import { useGetUsers, useGetUsersForNomina } from "@/hooks/useGetUsers";
 import {
   useExportarNominaExcel,
   useNovedadesConsolidadas,
@@ -90,7 +90,8 @@ export default function NominaPage() {
 
   const { exportar, isExporting } = useExportarNominaExcel();
 
-  const { data: colaboradores } = useGetUsers();
+  // const { data: colaboradores } = useGetUsers();
+  const { data: colaboradores } = useGetUsersForNomina();
 
   const toggleTipo = (tipo: TipoNovedad) => {
     setTipos((prev) =>
