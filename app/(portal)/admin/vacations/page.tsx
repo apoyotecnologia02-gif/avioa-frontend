@@ -230,7 +230,7 @@ export default function AdminVacationsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-primary">
-              {stats.totalAccrued} días
+              {stats.totalAccrued.toFixed(2)} días
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               Acumulado total en sistema
@@ -246,7 +246,7 @@ export default function AdminVacationsPage() {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalTaken} días</div>
+            <div className="text-2xl font-bold">{stats.totalTaken.toFixed(2)} días</div>
             <p className="text-xs text-muted-foreground mt-1">
               Vacaciones consumidas
             </p>
@@ -268,7 +268,7 @@ export default function AdminVacationsPage() {
                   : "text-emerald-600 dark:text-emerald-400"
               }`}
             >
-              {stats.totalAvailable} días
+              {stats.totalAvailable.toFixed(2)} días
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               Saldo global disponible
