@@ -326,10 +326,14 @@ export function UsersInfo() {
   const filteredUsers = useMemo(() => {
     if (!users) return [];
     const searchLower = searchTerm.toLowerCase();
+    const searchPhoneDigits = searchTerm.replace(/\D/g, "");
     return users.filter((user: User) => {
+      const phoneDigits = user.phone?.replace(/\D/g, "") ?? "";
       return (
         user.name?.toLowerCase().includes(searchLower) ||
         user.email?.toLowerCase().includes(searchLower) ||
+        (searchPhoneDigits.length > 0 &&
+          phoneDigits.includes(searchPhoneDigits)) ||
         user.role?.toLowerCase().includes(searchLower) ||
         user.area?.toLowerCase().includes(searchLower) ||
         user.office?.toLowerCase().includes(searchLower) ||
@@ -491,7 +495,7 @@ export function UsersInfo() {
           <div className="relative mt-4">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Buscar por nombre, cargo, área, email u oficina..."
+              placeholder="Buscar por nombre, teléfono, cargo, área, email u oficina..."
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-10"
