@@ -275,7 +275,7 @@ export function FlightBlockingsDashboard({
             </SelectContent>
           </Select>
 
-          <div className="flex items-center gap-2">
+          {/* <div className="flex items-center gap-2">
             <input
               type="checkbox"
               id="all-dates"
@@ -289,7 +289,7 @@ export function FlightBlockingsDashboard({
             >
               Ver históricos
             </Label>
-          </div>
+          </div> */}
 
           {h.canEdit && (
             <div className="flex items-center gap-2">

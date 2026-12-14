@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useDirectorio } from "@/hooks/useDirectorio";
 import { DirectorioLayout } from "./DirectorioLayout";
 import type { Filters, Lead, ProviderDraft } from "./types";
 import { contactsFromMatrix, type ImportContact } from "./import-utils";
-import { downloadDirectoryCsv } from "./export-csv"; 
+import { downloadDirectoryCsv } from "./export-csv";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { api } from "@/lib/axios";
+import { useAuthStore } from "@/store/authStore";
 
 const emptyLead: ProviderDraft = {
   company: "",
@@ -54,6 +56,15 @@ export default function DirectorioPage() {
     date: "Todos",
   });
 
+  const user = useAuthStore((s) => s.user);
+
+  const canSeeCredentials =
+    user?.modulePermissions?.some(
+      (permission) =>
+        permission.module === "DIRECTORY" &&
+        permission.actions?.includes("password"),
+    ) ?? false;
+
   const [selected, setSelected] = useState<Lead | null>(null);
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -73,6 +84,43 @@ export default function DirectorioPage() {
   const [importSheetNames, setImportSheetNames] = useState<string[]>([]);
   const [importSheetName, setImportSheetName] = useState("");
   const [importResult, setImportResult] = useState<any>(null);
+
+  const [credentialsDraft, setCredentialsDraft] = useState({
+    portalUrl: "",
+    email: "",
+    password: "",
+  });
+
+  useEffect(() => {
+    if (!selected || !canSeeCredentials) {
+      setSelectedCredentials({ portalUrl: "", email: "", password: "" });
+      return;
+    }
+    api
+      .get(`/directorio/${selected.id}/credentials`)
+      .then(({ data }) => setSelectedCredentials(data))
+      .catch(() =>
+        setSelectedCredentials({ portalUrl: "", email: "", password: "" }),
+      );
+  }, [selected, canSeeCredentials]);
+
+  const [selectedCredentials, setSelectedCredentials] = useState({
+    portalUrl: "",
+    email: "",
+    password: "",
+  });
+
+  const openCredentials = async (providerId: string) => {
+    try {
+      const { data } = await api.get(`/directorio/${providerId}/credentials`);
+      setCredentialsDraft(data);
+      setIsCredentialsOpen(true);
+    } catch {
+      toast.error("Error al cargar credenciales");
+    }
+  };
+
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleReadFile = async (file: File) => {
     setImportBusy(true);
@@ -202,8 +250,11 @@ export default function DirectorioPage() {
       leads={leads}
       visible={visible}
       selected={selected}
+      canSeeCredentials={canSeeCredentials}
       filters={filters}
-      countries={Array.from(new Set(leads.map((l) => l.country))).filter(Boolean)}
+      countries={Array.from(new Set(leads.map((l) => l.country))).filter(
+        Boolean,
+      )}
       counts={leads.reduce(
         (acc, lead) => {
           acc[lead.category] = (acc[lead.category] || 0) + 1;
@@ -232,10 +283,14 @@ export default function DirectorioPage() {
       detail={{
         contactTab: "commercial",
         onContactTab: () => {},
-        credentials: { portalUrl: "", email: "", password: "" },
-        showPassword: false,
-        onTogglePassword: () => {},
-        onEditCredentials: () => setIsCredentialsOpen(true),
+        credentials: selectedCredentials,
+        showPassword: showPassword,
+        onTogglePassword: () => setShowPassword((v) => !v),
+        onEditCredentials: () => {
+          if (selected && canSeeCredentials) {
+            openCredentials(selected.id);
+          }
+        },
         files: [],
         fileActions: {
           onUpload: () => {},
@@ -311,17 +366,31 @@ export default function DirectorioPage() {
       }}
       credentialsEditor={{
         open: isCredentialsOpen,
-        draft: { portalUrl: "", email: "", password: "" },
+        draft: credentialsDraft,
         readOnly: false,
-        showPassword: false,
-        onToggle: () => {},
-        onChange: () => {},
-        onClose: () => setIsCredentialsOpen(false),
-        onSave: () => {},
+        showPassword: showPassword,
+        onToggle: () => setShowPassword((v) => !v),
+        onChange: (newDraft) => setCredentialsDraft(newDraft),
+        onClose: () => {
+          setIsCredentialsOpen(false);
+          setShowPassword(false);
+        },
+        onSave: async () => {
+          if (!selected) return;
+          try {
+            await api.patch(
+              `/directorio/${selected.id}/credentials`,
+              credentialsDraft,
+            );
+            toast.success("Accesos guardados");
+            setIsCredentialsOpen(false);
+
+            await openCredentials(selected.id);
+          } catch {
+            toast.error("Error al guardar accesos");
+          }
+        },
       }}
-      removeTarget={removeTarget}
-      onCancelRemove={() => setRemoveTarget(null)}
-      onConfirmRemove={handleDelete}
     />
   );
 }
