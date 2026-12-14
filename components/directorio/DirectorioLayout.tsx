@@ -43,6 +43,7 @@ export interface DirectoryPageProps {
   removeTarget: Lead | null;
   onCancelRemove: () => void;
   onConfirmRemove: () => void;
+  canSeeCredentials: boolean;
 }
 
 export function DirectorioLayout(p: DirectoryPageProps) {
@@ -160,6 +161,7 @@ export function DirectorioLayout(p: DirectoryPageProps) {
               {...p.detail}
               provider={p.selected}
               readOnly={p.readOnly}
+              canSeeCredentials={p.canSeeCredentials}
             />
           </div>
         </section>

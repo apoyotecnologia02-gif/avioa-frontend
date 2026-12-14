@@ -1,4 +1,5 @@
 import { Description } from "@radix-ui/react-toast";
+import { act } from "react";
 
 export const MODULE_CATEGORIES = {
   RRHH: { label: "Recursos Humanos", order: 1, sensitive: false },
@@ -12,7 +13,7 @@ export type ModuleCategory = keyof typeof MODULE_CATEGORIES;
 
 export type ModuleKind = "module" | "capability";
 
-export type AppModuleAction = "create" | "update" | "delete";
+export type AppModuleAction = "create" | "update" | "delete" | "password";
 
 export const APP_MODULES = [
   {
@@ -117,8 +118,9 @@ export const APP_MODULES = [
     key : "DIRECTORY",
     kind: "module",
     category: "HERRAMIENTAS",
-    label: "Directorio aVioa",
+    label: "Directorio Preveedores",
     description: "Directorio de proveedores",
+    action: ["password", "create", "update", "delete"],
   },
 
   {
