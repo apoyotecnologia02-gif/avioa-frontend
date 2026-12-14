@@ -10,3 +10,13 @@ export function useGetUsers() {
     },
   });
 }
+
+export function useGetUsersForNomina() {
+  return useQuery({
+    queryKey: ["users-nomina"],
+    queryFn: async () => {
+      const { data } = await api.get("/admin/users/nomina");
+      return data;
+    },
+  });
+}
