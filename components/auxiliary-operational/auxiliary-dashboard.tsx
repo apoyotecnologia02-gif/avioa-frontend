@@ -13,24 +13,21 @@ import {
   type FormEvent,
 } from "react";
 import {
-  Files,
   Upload,
   ScanText,
   Copy,
   Search,
   Download,
   Hotel,
-  ArrowLeft,
   Save,
   History,
   Plus,
   Trash2,
-  KeyRound,
   Bus,
   Plane,
+  LoaderCircle,
 } from "lucide-react";
 import EmailWriterLauncher from "@/components/auxiliary-operational/email-writer-launcher";
-import BrandLogo from "@/components/auxiliary-operational/brand-logo";
 import type { AuxDocument } from "@/lib/auxiliary-operational/domain/auxiliary-data";
 import {
   emptyHotelVoucher,
@@ -56,6 +53,32 @@ import QuickReplies from "./quick-replies";
 import PassengerNameCheck from "./passenger-name-check";
 import { passportAlert } from "@/lib/auxiliary-operational/domain/passport-validity";
 import { auxiliaryTailwindStyles } from "./auxiliary-tailwind";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 type Meta = {
   permissions: { edit: boolean; name: string };
   aiEnabled: boolean;
@@ -431,39 +454,29 @@ export default function AuxiliaryDashboard({
       JSON.stringify({ ...emptyHotelVoucher, ...savedVoucher.data });
   const documentsPanel = (
     <>
-      <PassengerNameCheck
-        canEdit={canEdit}
-        disabled={!!busy}
-        onAppend={(line) => {
-          setEmailText((previous) =>
-            previous.split(/\r?\n/).some((existing) => existing.trim() === line)
-              ? previous
-              : [previous.trimEnd(), line].filter(Boolean).join("\n"),
-          );
-          setNotice(
-            "Datos de la consulta manual añadidos. Revisa el texto antes de copiarlo.",
-          );
-        }}
-      />
-      <section className="aux-card aux-email-panel">
-        <h2>
-          <ScanText size={21} /> Transcribir pasajeros
-        </h2>
-        <p>
-          Adjunta fotos o PDF de cédulas y pasaportes. Puedes incluir el frente
-          y el reverso en archivos separados: se leen juntos para reunir los
-          datos del mismo documento. Los documentos de otras personas se
-          muestran por separado, con un pasajero por renglón. Si no se puede
-          confirmar una coincidencia, verás una advertencia para revisarla. En
-          pasaportes se mostrará una alerta si quedan menos de 12 meses de
-          vigencia desde hoy.
-        </p>
-        <form onSubmit={upload}>
+      <Card className="mb-5 aux-email-panel">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <ScanText size={21} /> Transcribir pasajeros
+          </CardTitle>
+          <CardDescription>
+            Adjunta fotos o PDF de cédulas y pasaportes. Puedes incluir el frente
+            y el reverso en archivos separados: se leen juntos para reunir los
+            datos del mismo documento. Los documentos de otras personas se
+            muestran por separado, con un pasajero por renglón. Si no se puede
+            confirmar una coincidencia, verás una advertencia para revisarla. En
+            pasaportes se mostrará una alerta si quedan menos de 12 meses de
+            vigencia desde hoy.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form onSubmit={upload}>
           <fieldset disabled={!canEdit || !!busy} className="aux-form">
             <label className="aux-wide">
               Fotos de documentos
               <input
                 type="file"
+                className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-2 file:text-foreground dark:file:bg-muted"
                 ref={fileInput}
                 accept="image/jpeg,image/png,image/webp,application/pdf"
                 multiple
@@ -480,19 +493,19 @@ export default function AuxiliaryDashboard({
                 ? `${files.length} archivo(s) seleccionado(s).`
                 : ""}
             </small>
-            <button
+            <Button
               type="submit"
-              className="aux-primary aux-wide"
+              className="aux-wide"
               disabled={!files.length || !meta?.aiEnabled}
             >
               <ScanText size={18} />
               {busy === "upload"
                 ? uploadProgress || "Transcribiendo…"
                 : "Transcribir"}
-            </button>
+            </Button>
           </fieldset>
-        </form>
-        <div aria-live="polite">
+          </form>
+          <div aria-live="polite">
           {readDocuments.flatMap((doc) =>
             documentPassengers(doc).map((passenger, index) => {
               const alert = passportAlert(passenger.passport);
@@ -531,10 +544,10 @@ export default function AuxiliaryDashboard({
               );
             }),
           )}
-        </div>
-        <label>
+          </div>
+          <label>
           Datos de pasajeros
-          <textarea
+          <Textarea
             rows={7}
             value={emailText}
             wrap="off"
@@ -542,18 +555,18 @@ export default function AuxiliaryDashboard({
             onChange={(e) => setEmailText(e.target.value)}
             placeholder="Nombre Apellido · Documento: 123456789 · Nacimiento: 15/05/1990"
           />
-        </label>
-        <div className="aux-actions">
-          <button
+          </label>
+          <div className="aux-actions">
+          <Button
             type="button"
-            className="aux-primary"
             disabled={!!busy || !emailText.trim()}
             onClick={() => void copyPassengers()}
           >
             <Copy size={16} /> Copiar texto
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             disabled={!!busy || (!emailText && !files.length)}
             onClick={() => {
               setEmailText("");
@@ -566,9 +579,9 @@ export default function AuxiliaryDashboard({
             }}
           >
             Limpiar texto
-          </button>
-        </div>
-        <details className="aux-storage">
+          </Button>
+          </div>
+          <details className="aux-storage">
           <summary>Fotos y documentos guardados · {docTotal}</summary>
           <p className="aux-muted">
             Elimina los archivos que ya no necesitas para liberar espacio. El
@@ -594,14 +607,14 @@ export default function AuxiliaryDashboard({
                   </small>
                 </div>
                 {canEdit && (
-                  <button
+                  <Button
                     type="button"
-                    className="aux-delete"
+                    variant="destructive"
                     disabled={!!busy}
                     onClick={() => void removeDocument(doc)}
                   >
                     <Trash2 size={16} /> Eliminar
-                  </button>
+                  </Button>
                 )}
               </div>
             ))}
@@ -610,33 +623,41 @@ export default function AuxiliaryDashboard({
             )}
           </div>
           <div className="aux-actions">
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               disabled={!!busy || docPage <= 1}
               onClick={() => setDocPage((v) => v - 1)}
             >
               Anterior
-            </button>
+            </Button>
             <small>
               {docPage} / {docPages}
             </small>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               disabled={!!busy || docPage >= docPages}
               onClick={() => setDocPage((v) => v + 1)}
             >
               Siguiente
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               disabled={!!busy}
               onClick={() => void loadDocs().catch((e) => setError(e.message))}
             >
               Actualizar
-            </button>
+            </Button>
           </div>
-        </details>
-      </section>
+          </details>
+        </CardContent>
+      </Card>
+      <PassengerNameCheck />
     </>
   );
   if (documentsOnly)
@@ -665,14 +686,6 @@ export default function AuxiliaryDashboard({
     );
   return (
     <div className={`aux-shell ${auxiliaryTailwindStyles}`}>
-      <header className="aux-top">
-        <a href="/dashboard" aria-label="Inicio del portal">
-          <BrandLogo />
-        </a>
-        <a href="/dashboard">
-          <ArrowLeft size={17} /> Volver al portal
-        </a>
-      </header>
       <main
         className={
           tab === "transferRequests"
@@ -680,60 +693,99 @@ export default function AuxiliaryDashboard({
             : "aux-main"
         }
       >
-        <section className="aux-hero">
-          <div>
-            <span>AVIOA · APOYO AL EQUIPO COMERCIAL</span>
-            <h1>Auxiliares operativos</h1>
-            <p>
-              Documentos de pasajeros, transcripción de datos y vouchers de
-              hotel en un solo lugar.
-            </p>
-          </div>
-          <Files size={62} />
+        <section className="mb-6 flex flex-col gap-2 border-b border-border pb-5">
+          <p className="m-0 text-sm font-medium text-muted-foreground">Apoyo al equipo comercial</p>
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Auxiliares operativos
+          </h1>
+          <p className="m-0 max-w-3xl text-sm leading-6 text-muted-foreground">
+            Gestiona documentos de pasajeros, transcripciones y vouchers desde
+            un solo lugar.
+          </p>
         </section>
-        <nav className="aux-tabs" aria-label="Secciones de Auxiliares">
-          {(
-            [
-              {
-                id: "documents",
-                label: "Transcribir datos personales",
-                icon: ScanText,
-              },
-              { id: "voucher", label: "Voucher de hotel", icon: Hotel },
-              {
-                id: "transferRequests",
-                label: "Solicitud traslados",
-                icon: Bus,
-              },
-              { id: "transfers", label: "Voucher de traslados", icon: Bus },
-              { id: "flights", label: "Itinerarios de vuelos", icon: Plane },
-              { id: "history", label: "Vouchers guardados", icon: History },
-              // { id: "passwords", label: "Contraseñas", icon: KeyRound },
-              { id: "quick", label: "Respuestas rápidas", icon: Copy },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={tab === t.id}
-              onClick={() => {
-                setTab(t.id);
-                if (t.id === "transferRequests") setTransferRequestOpened(true);
-                setError("");
-                setNotice("");
-              }}
-            >
-              <t.icon size={18} />
-              {t.label}
-            </button>
-          ))}
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            setTab(value as typeof tab);
+            if (value === "transferRequests") setTransferRequestOpened(true);
+            setError("");
+            setNotice("");
+          }}
+          className="mb-5"
+        >
+          <TabsList
+            aria-label="Secciones de Auxiliares"
+            className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-border bg-muted/50 p-1 xl:w-fit xl:flex-wrap"
+          >
+            {(
+              [
+                {
+                  id: "documents",
+                  label: "Transcribir datos personales",
+                  shortLabel: "Pasajeros",
+                  icon: ScanText,
+                },
+                {
+                  id: "voucher",
+                  label: "Voucher de hotel",
+                  shortLabel: "Hotel",
+                  icon: Hotel,
+                },
+                {
+                  id: "transferRequests",
+                  label: "Solicitud traslados",
+                  shortLabel: "Solicitar traslado",
+                  icon: Bus,
+                },
+                {
+                  id: "transfers",
+                  label: "Voucher de traslados",
+                  shortLabel: "Traslados",
+                  icon: Bus,
+                },
+                {
+                  id: "flights",
+                  label: "Itinerarios de vuelos",
+                  shortLabel: "Vuelos",
+                  icon: Plane,
+                },
+                {
+                  id: "history",
+                  label: "Vouchers guardados",
+                  shortLabel: "Guardados",
+                  icon: History,
+                },
+                {
+                  id: "quick",
+                  label: "Respuestas rápidas",
+                  shortLabel: "Respuestas",
+                  icon: Copy,
+                },
+              ] as const
+            ).map((t) => (
+              <TabsTrigger
+                key={t.id}
+                value={t.id}
+                className="min-h-10 flex-none gap-2 px-3 py-2 text-xs lg:text-sm data-[state=active]:text-primary"
+              >
+                <t.icon size={18} />
+                <span className="xl:hidden">{t.shortLabel}</span>
+                <span className="hidden xl:inline">{t.label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <p className="m-0 px-1 text-xs text-muted-foreground xl:hidden">
+            Desliza horizontalmente para ver todas las secciones.
+          </p>
+        </Tabs>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <EmailWriterLauncher href="/auxiliares/correos" />
           {canAdminBlocks && (
-            <a className="aux-primary" href="/bloqueos/control">
-              Administración de bloqueos
-            </a>
+            <Button variant="outline" asChild>
+              <a href="/bloqueos/control">Administración de bloqueos</a>
+            </Button>
           )}
-        </nav>
-        <EmailWriterLauncher href="/auxiliares/correos" />
+        </div>
         {error && (
           <p className="aux-error" role="alert">
             {error}
@@ -744,7 +796,15 @@ export default function AuxiliaryDashboard({
             {notice}
           </p>
         )}
-        {!meta && <p role="status">Cargando módulo…</p>}
+        {!meta && !error && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
+          >
+            <LoaderCircle size={16} className="animate-spin text-primary" />
+            Cargando módulo…
+          </div>
+        )}
         {meta && !canEdit && (
           <p className="aux-notice">
             Tienes acceso de consulta. Puedes revisar los documentos y descargar
@@ -754,12 +814,13 @@ export default function AuxiliaryDashboard({
         {tab === "documents" && documentsPanel}
         {tab === "voucher" && (
           <>
-            <section className="aux-card">
-              <div className="aux-section-head">
-                <h2>
+            <Card className="mb-5">
+              <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+                <CardTitle className="flex items-center gap-2 text-lg">
                   <Hotel size={21} /> Voucher de hotel
-                </h2>
-                <button
+                </CardTitle>
+                <Button
+                  variant="outline"
                   type="button"
                   disabled={!!busy}
                   onClick={() => {
@@ -778,16 +839,16 @@ export default function AuxiliaryDashboard({
                   }}
                 >
                   <Plus size={17} /> Nuevo voucher
-                </button>
-              </div>
-              <label>
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <label>
                 Formato del voucher
-                <select
+                <Select
                   disabled={!!busy || !canEdit}
                   value={voucher.template || "general"}
-                  onChange={(e) => {
-                    const template = e.target
-                      .value as keyof typeof voucherTemplates;
+                  onValueChange={(value) => {
+                    const template = value as keyof typeof voucherTemplates;
                     setVoucher((v) =>
                       applyHotelDefaults({ ...v, template, confirmed: false }),
                     );
@@ -796,25 +857,30 @@ export default function AuxiliaryDashboard({
                     );
                   }}
                 >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
                   {Object.entries(voucherTemplates).map(([key, label]) => (
-                    <option key={key} value={key}>
+                    <SelectItem key={key} value={key}>
                       {label}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </label>
-              <p>
+                  </SelectContent>
+                </Select>
+                </label>
+                <p className="m-0 text-sm text-muted-foreground">
                 {isHotelTemplate(voucher)
                   ? "El hotel ya está configurado. Completa número de reserva, cantidad de pasajeros, fechas de viaje, datos de pasajeros y acomodación."
                   : "Completa los datos del voucher general."}{" "}
                 Puedes pegar los datos transcritos de los pasajeros.
-              </p>
-              <details>
+                </p>
+                <details>
                 <summary>Vincular una reserva AVI · opcional</summary>
                 <form className="aux-lookup" onSubmit={lookup}>
                   <label>
                     Buscar reserva AVI
-                    <input
+                    <Input
                       required
                       maxLength={200}
                       value={avi}
@@ -822,17 +888,19 @@ export default function AuxiliaryDashboard({
                       disabled={!!busy}
                     />
                   </label>
-                  <button type="submit" disabled={!!busy || !canEdit}>
+                  <Button variant="outline" type="submit" disabled={!!busy || !canEdit}>
                     <Search size={17} />
                     {busy === "lookup"
                       ? "Buscando…"
                       : "Cargar hoteles de la reserva"}
-                  </button>
+                  </Button>
                 </form>
                 {hotels.length > 0 && (
                   <div className="aux-hotel-results">
                     {hotels.map((h) => (
-                      <button
+                      <Button
+                        variant="outline"
+                        className="h-auto w-full flex-col items-start whitespace-normal p-3 text-left"
                         type="button"
                         disabled={!!busy || !canEdit}
                         key={h.id}
@@ -844,13 +912,15 @@ export default function AuxiliaryDashboard({
                           {h.operatorReference || "Sin confirmación guardada"}
                         </span>
                         <small>Registro actualizado: {when(h.updatedAt)}</small>
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}
-              </details>
-            </section>
-            <section className="aux-card">
+                </details>
+              </CardContent>
+            </Card>
+            <Card className="mb-5">
+              <CardContent>
               <form onSubmit={saveVoucher}>
                 <fieldset
                   disabled={!!busy || !canEdit}
@@ -874,7 +944,7 @@ export default function AuxiliaryDashboard({
                       <label key={k} className={isText ? "aux-wide" : ""}>
                         {label}
                         {isText ? (
-                          <textarea
+                          <Textarea
                             rows={k === "passengers" ? 5 : 3}
                             maxLength={k === "accommodation" ? 400 : 6000}
                             required={
@@ -888,7 +958,7 @@ export default function AuxiliaryDashboard({
                             }
                           />
                         ) : (
-                          <input
+                          <Input
                             type={
                               isNumber
                                 ? "number"
@@ -942,14 +1012,14 @@ export default function AuxiliaryDashboard({
                     Revisé las fechas de viaje, los datos de pasajeros y la
                     acomodación.
                   </label>
-                  <button type="submit" className="aux-primary aux-wide">
+                  <Button type="submit" className="aux-wide">
                     <Save size={18} />
                     {busy === "voucher"
                       ? "Guardando…"
                       : savedVoucher
                         ? "Guardar cambios del voucher"
                         : "Guardar y preparar PDF"}
-                  </button>
+                  </Button>
                 </fieldset>
               </form>
               {savedVoucher && (
@@ -978,57 +1048,62 @@ export default function AuxiliaryDashboard({
                     </a>
                   )}
                   {canEdit && (
-                    <button
+                    <Button
+                      variant="destructive"
                       type="button"
-                      className="aux-delete"
                       disabled={!!busy}
                       onClick={() => void removeVoucher(savedVoucher)}
                     >
                       <Trash2 size={16} /> Eliminar voucher
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
-            </section>
+              </CardContent>
+            </Card>
           </>
         )}
         {tab === "history" && (
-          <section className="aux-card">
-            <div className="aux-section-head">
-              <h2>
+          <Card className="mb-5">
+            <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+              <CardTitle className="flex items-center gap-2 text-lg">
                 <History size={21} /> Vouchers guardados
-              </h2>
-              <button
+              </CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
                 type="button"
                 onClick={() =>
                   void loadVouchers().catch((e) => setError(e.message))
                 }
               >
                 Actualizar
-              </button>
-            </div>
-            <label>
-              Buscar por código de reserva
-              <input
-                maxLength={200}
-                value={voucherQuery}
-                onChange={(e) => setVoucherQuery(e.target.value)}
-              />
-            </label>
-            <div className="aux-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Reserva</th>
-                    <th>Hotel y fechas</th>
-                    <th>Creado por</th>
-                    <th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <label className="flex flex-col gap-2 text-sm font-medium sm:max-w-sm">
+                Buscar por código de reserva
+                <Input
+                  type="search"
+                  placeholder="Ej. ABC123"
+                  maxLength={200}
+                  value={voucherQuery}
+                  onChange={(e) => setVoucherQuery(e.target.value)}
+                />
+              </label>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Reserva</TableHead>
+                    <TableHead>Hotel y fechas</TableHead>
+                    <TableHead>Creado por</TableHead>
+                    <TableHead>Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {vouchers.map((v) => (
-                    <tr key={v.id}>
-                      <td>
+                    <TableRow key={v.id}>
+                      <TableCell>
                         <strong>
                           {v.data.reservationCode || "Sin número de reserva"}
                         </strong>
@@ -1038,59 +1113,83 @@ export default function AuxiliaryDashboard({
                             v.id.slice(0, 8).toUpperCase()}{" "}
                           · v{v.revision}
                         </small>
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         {v.data.hotelName}
                         <small>
                           {v.data.checkIn} → {v.data.checkOut}
                         </small>
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         {v.createdBy}
                         <small>{when(v.updatedAt)}</small>
-                      </td>
-                      <td>
-                        <div className="aux-actions">
-                          <button
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
                             type="button"
                             disabled={!!busy}
                             onClick={() => openVoucher(v)}
                           >
                             {canEdit ? "Abrir / editar" : "Consultar"}
-                          </button>
-                          <a
-                            href={
-                              "/api/auxiliary-operational/vouchers/" +
-                              v.id +
-                              "/pdf"
-                            }
-                          >
-                            <Download size={15} /> PDF
-                          </a>
+                          </Button>
+                          <Button size="sm" variant="outline" asChild>
+                            <a
+                              href={
+                                "/api/auxiliary-operational/vouchers/" +
+                                v.id +
+                                "/pdf"
+                              }
+                            >
+                              <Download size={15} /> PDF
+                            </a>
+                          </Button>
                           {canEdit && (
-                            <button
+                            <Button
+                              size="sm"
+                              variant="destructive"
                               type="button"
-                              className="aux-delete"
                               disabled={!!busy}
                               onClick={() => void removeVoucher(v)}
                             >
                               <Trash2 size={15} /> Eliminar
-                            </button>
+                            </Button>
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
-            {!vouchers.length && (
-              <p className="aux-muted">No hay vouchers para este filtro.</p>
-            )}
-            <small className="aux-muted">
-              Se muestran los últimos 50 vouchers que coinciden con la búsqueda.
-            </small>
-          </section>
+                </TableBody>
+              </Table>
+              {!vouchers.length && (
+                <div
+                  className="aux-notice flex flex-wrap items-center justify-between gap-3"
+                  role="status"
+                >
+                  <p className="m-0">
+                    {voucherQuery.trim()
+                      ? "No hay vouchers que coincidan con esta búsqueda."
+                      : "Todavía no hay vouchers guardados."}
+                  </p>
+                  {!!voucherQuery.trim() && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setVoucherQuery("")}
+                    >
+                      Limpiar búsqueda
+                    </Button>
+                  )}
+                </div>
+              )}
+              <small className="aux-muted">
+                Se muestran los últimos 50 vouchers que coinciden con la búsqueda.
+              </small>
+            </CardContent>
+          </Card>
         )}
         {meta && transferRequestOpened && (
           <div hidden={tab !== "transferRequests"}>
