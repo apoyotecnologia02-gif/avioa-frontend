@@ -2,6 +2,15 @@
 import { useState, type FormEvent } from "react";
 import { Save } from "lucide-react";
 import type { TransferRequestRecord } from "@/lib/auxiliary-operational/domain/transfer-requests";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function TransferRequestToursEditor({
   record,
@@ -39,19 +48,24 @@ export default function TransferRequestToursEditor({
         <div className="tr-fields">
           <label>
             ¿Incluye tours?
-            <select
+            <Select
               required
               value={tours}
-              onChange={(e) => setTours(e.target.value)}
+              onValueChange={setTours}
             >
-              <option value="NO">No</option>
-              <option value="SI">Sí</option>
-            </select>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NO">No</SelectItem>
+                <SelectItem value="SI">Sí</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
           {tours === "SI" && (
             <label className="tr-wide">
               Tours incluidos
-              <textarea
+              <Textarea
                 required
                 maxLength={1200}
                 rows={4}
@@ -63,13 +77,13 @@ export default function TransferRequestToursEditor({
           )}
         </div>
         <div className="tr-actions">
-          <button type="submit" className="aux-primary">
+          <Button type="submit">
             <Save size={16} />
             {busy ? "Guardando…" : "Guardar cambios y actualizar voucher"}
-          </button>
-          <button type="button" onClick={onCancel}>
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancelar edición
-          </button>
+          </Button>
         </div>
       </fieldset>
     </form>

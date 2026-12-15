@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { Copy, Code } from "lucide-react";
 import { quickReplyHtml } from "@/lib/auxiliary-operational/domain/quick-reply-html";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 export default function HtmlConverter({
   text,
   onChange,
@@ -32,7 +34,7 @@ export default function HtmlConverter({
       <div className="aux-form">
         <label>
           Texto normal
-          <textarea
+          <Textarea
             rows={10}
             maxLength={20000}
             value={text}
@@ -55,16 +57,16 @@ export default function HtmlConverter({
         </div>
       </div>
       <div className="aux-actions">
-        <button
+        <Button
           type="button"
-          className="aux-primary"
           disabled={!html}
           onClick={() => void copy()}
         >
           <Copy size={16} /> Copiar HTML generado
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="outline"
           disabled={!text}
           onClick={() => {
             if (window.confirm("¿Limpiar el texto del convertidor?")) {
@@ -74,7 +76,7 @@ export default function HtmlConverter({
           }}
         >
           Limpiar
-        </button>
+        </Button>
       </div>
       {notice && (
         <p role="status" className="aux-notice">
@@ -85,7 +87,7 @@ export default function HtmlConverter({
         <summary>Ver código HTML generado</summary>
         <label>
           Código listo para copiar
-          <textarea
+          <Textarea
             readOnly
             rows={7}
             value={html}

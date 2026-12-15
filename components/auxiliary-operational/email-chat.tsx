@@ -6,6 +6,15 @@ import {
 import { useRefreshableEffect } from "@/hooks/useAuxiliaryOperational";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { auxiliaryEmailSignature } from "@/lib/auxiliary-operational/domain/auxiliary-email";
 import { Copy, Mail, Send } from "lucide-react";
 type Answer = { answer: string; subject: string; body: string };
@@ -172,8 +181,8 @@ export default function EmailChat({
     setNotice("");
   }
   return (
-    <div className="mt-5 space-y-5 text-[#203d4d]">
-      <div className="rounded-xl bg-[#eef5f8] p-4 text-sm leading-relaxed text-[#557485]">
+    <div className="space-y-5 text-foreground">
+      <div className="rounded-xl border border-border bg-muted p-4 text-sm leading-relaxed text-muted-foreground">
         <strong>Chat de {label}:</strong> describe lo que necesitas y aporta los
         datos que debe incluir el correo. Puedes pedir después “hazlo más
         corto”, “cambia el tono” o pegar un correo para preparar la respuesta.
@@ -181,7 +190,7 @@ export default function EmailChat({
         mensajes automáticamente.
       </div>
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#dce7ec] bg-white p-5 shadow-sm sm:p-6">
+        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 [&>h2]:m-0 [&>h2]:text-lg [&>h2]:font-bold">
             <h2>Conversa con el asistente</h2>
             <Button
@@ -193,7 +202,7 @@ export default function EmailChat({
               Nueva conversación
             </Button>
           </div>
-          <p className={`m-0 inline-flex w-fit rounded-md px-2 py-1 text-sm ${loading ? "bg-slate-100 text-slate-600" : enabled ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+          <p className={`m-0 inline-flex w-fit rounded-md px-2 py-1 text-sm ${loading ? "bg-muted text-muted-foreground" : enabled ? "bg-primary/10 text-primary" : "bg-amber-50 text-amber-800"}`}>
             {loading
               ? "Comprobando conexión…"
               : enabled
@@ -201,13 +210,13 @@ export default function EmailChat({
                 : "IA pendiente de activar"}
           </p>
           {!loading && !enabled && (
-            <p className="m-0 text-sm text-slate-600">
+            <p className="m-0 text-sm text-muted-foreground">
               La IA está pendiente de activar en el backend del portal. Solicita
               al administrador revisar la configuración de Auxiliares.
             </p>
           )}
           {canEditPrompts && (
-            <p className="m-0 text-sm text-slate-600">
+            <p className="m-0 text-sm text-muted-foreground">
               <a className="font-medium text-blue-700 underline-offset-4 hover:underline" href="/gerencia/instrucciones-ia">
                 Editar instrucciones del chat →
               </a>
@@ -220,7 +229,7 @@ export default function EmailChat({
             aria-label={`Conversación de ${label}`}
           >
             {!turns.length && (
-              <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm leading-relaxed text-slate-500">
+              <p className="rounded-xl border border-dashed border-border bg-muted px-4 py-8 text-center text-sm leading-relaxed text-muted-foreground">
                 {consolidator
                   ? "Ejemplo: «Pídele amablemente al hotel el enlace de pago de la reserva AVI-123 por USD 850. Necesitamos continuar con la confirmación»."
                   : commercial
@@ -234,18 +243,18 @@ export default function EmailChat({
             )}
             {turns.map((t) => (
               <div key={t.id} className="space-y-3">
-                <p className="ml-5 whitespace-pre-wrap break-words rounded-xl bg-[#eaf2ff] p-4 text-sm leading-relaxed text-[#0a3a8a] sm:ml-10">
+                <p className="ml-5 whitespace-pre-wrap break-words rounded-xl bg-primary/10 p-4 text-sm leading-relaxed text-primary sm:ml-10">
                   <strong className="font-bold">Tú</strong>
                   <br />
                   {t.question}
                 </p>
-                <p className="mr-5 whitespace-pre-wrap break-words rounded-xl border border-[#e0e7f0] bg-[#f5f7fb] p-4 text-sm leading-relaxed text-slate-700 sm:mr-10">
+                <p className="mr-5 whitespace-pre-wrap break-words rounded-xl border border-border bg-muted p-4 text-sm leading-relaxed text-foreground sm:mr-10">
                   <strong className="font-bold">Asistente aVioa</strong>
                   <br />
                   {t.answer.answer}
                 </p>
                 {t.answer.body && (
-                  <small className="block text-xs text-slate-500">
+                  <small className="block text-xs text-muted-foreground">
                     El borrador de esa respuesta se muestra en el editor.
                   </small>
                 )}
@@ -292,40 +301,62 @@ export default function EmailChat({
           {consolidator && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-2 text-sm font-semibold text-[#294f64]" htmlFor="payment-email-recipient">
+                <label
+                  className="flex flex-col gap-2 text-sm font-semibold text-foreground"
+                  htmlFor="payment-email-recipient"
+                >
                   ¿A quién le escribes?
-                  <select
-                    id="payment-email-recipient"
+                  <Select
                     value={recipient}
                     disabled={busy}
-                    className="min-h-11 w-full rounded-lg border border-[#cddce4] bg-white px-3 py-2 text-sm font-normal text-[#203d4d] outline-none focus-visible:ring-2 focus-visible:ring-[#2e8493] focus-visible:ring-offset-2 disabled:bg-slate-50"
-                    onChange={(e) => setRecipient(e.target.value)}
+                    onValueChange={setRecipient}
                   >
-                    {["Operador internacional", "Hotel", "Equipo interno"].map(
-                      (v) => (
-                        <option key={v}>{v}</option>
-                      ),
-                    )}
-                  </select>
+                    <SelectTrigger
+                      id="payment-email-recipient"
+                      className="w-full font-normal"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {["Operador internacional", "Hotel", "Equipo interno"].map(
+                        (v) => (
+                          <SelectItem key={v} value={v}>
+                            {v}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
                 </label>
-                <label className="flex flex-col gap-2 text-sm font-semibold text-[#294f64]" htmlFor="payment-email-language">
+                <label
+                  className="flex flex-col gap-2 text-sm font-semibold text-foreground"
+                  htmlFor="payment-email-language"
+                >
                   Idioma del correo
-                  <select
-                    id="payment-email-language"
+                  <Select
                     value={language}
                     disabled={busy}
-                    className="min-h-11 w-full rounded-lg border border-[#cddce4] bg-white px-3 py-2 text-sm font-normal text-[#203d4d] outline-none focus-visible:ring-2 focus-visible:ring-[#2e8493] focus-visible:ring-offset-2 disabled:bg-slate-50"
-                    onChange={(e) => setLanguage(e.target.value)}
+                    onValueChange={setLanguage}
                   >
-                    {[
-                      "Según la solicitud o el correo recibido",
-                      "Español",
-                      "Inglés",
-                      "Portugués",
-                    ].map((v) => (
-                      <option key={v}>{v}</option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      id="payment-email-language"
+                      className="w-full font-normal"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[
+                        "Según la solicitud o el correo recibido",
+                        "Español",
+                        "Inglés",
+                        "Portugués",
+                      ].map((v) => (
+                        <SelectItem key={v} value={v}>
+                          {v}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </label>
               </div>
               <div
@@ -373,7 +404,7 @@ export default function EmailChat({
                   </Button>
                 ))}
               </div>
-              <p className="m-0 rounded-xl bg-[#eef5f8] p-4 text-sm leading-relaxed text-[#557485]">
+              <p className="m-0 rounded-xl border border-border bg-muted p-4 text-sm leading-relaxed text-muted-foreground">
                 Comparte la reserva, el valor y la moneda cuando correspondan.
                 El asistente preparará un asunto y un mensaje amable para
                 revisar y copiar.
@@ -381,9 +412,9 @@ export default function EmailChat({
             </>
           )}
           <form className="space-y-3" onSubmit={send}>
-            <label className="flex flex-col gap-2 text-sm font-semibold text-[#294f64]" htmlFor="reservation-ai-message">
+            <label className="flex flex-col gap-2 text-sm font-semibold text-foreground" htmlFor="reservation-ai-message">
               ¿Qué necesitas redactar o ajustar?
-              <textarea
+              <Textarea
                 id="reservation-ai-message"
                 rows={4}
                 required
@@ -392,10 +423,10 @@ export default function EmailChat({
                 disabled={busy}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Escribe la solicitud y los datos exactos que debe incluir el correo…"
-                className="min-h-28 w-full resize-y rounded-lg border border-[#cddce4] bg-white p-3 text-sm font-normal leading-relaxed text-[#203d4d] outline-none transition focus-visible:ring-2 focus-visible:ring-[#2e8493] focus-visible:ring-offset-2 disabled:bg-slate-50"
+                className="min-h-28 resize-y text-sm font-normal leading-relaxed"
               />
             </label>
-            <p className="m-0 text-xs leading-relaxed text-slate-500">
+            <p className="m-0 text-xs leading-relaxed text-muted-foreground">
               <small>
                 Las consultas se guardan para continuar el contexto y consumen
                 el límite compartido de IA del portal.
@@ -414,45 +445,45 @@ export default function EmailChat({
             </Button>
           </form>
           {error && (
-            <p role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+            <p role="alert" className="m-0 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
               {error}
             </p>
           )}
         </section>
-        <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#dce7ec] bg-white p-5 shadow-sm sm:p-6 [&>h2]:m-0 [&>h2]:flex [&>h2]:items-center [&>h2]:gap-2 [&>h2]:text-lg [&>h2]:font-bold">
+        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6 [&>h2]:m-0 [&>h2]:flex [&>h2]:items-center [&>h2]:gap-2 [&>h2]:text-lg [&>h2]:font-bold">
           <h2>
             <Mail size={22} /> Borrador del correo
           </h2>
           {auxiliary && (
-            <p className="m-0 rounded-xl bg-[#eef5f8] p-4 text-sm leading-relaxed text-[#557485]">
+            <p className="m-0 rounded-xl border border-border bg-muted p-4 text-sm leading-relaxed text-muted-foreground">
               Firma fija: <strong>Equipo Auxiliares</strong>. Se conserva al
               generar y copiar el correo.
             </p>
           )}
           {draft.body || draft.subject ? (
             <>
-              <label className="flex flex-col gap-2 text-sm font-semibold text-[#294f64]" htmlFor="reservation-ai-subject">
+              <label className="flex flex-col gap-2 text-sm font-semibold text-foreground" htmlFor="reservation-ai-subject">
                 Asunto
-                <input
+                <Input
                   id="reservation-ai-subject"
                   maxLength={500}
                   value={draft.subject}
                   disabled={busy}
-                  className="w-full min-w-0 rounded-lg border border-[#cddce4] bg-white p-3 text-sm font-normal text-[#203d4d] outline-none transition focus-visible:ring-2 focus-visible:ring-[#2e8493] focus-visible:ring-offset-2 disabled:bg-slate-50"
+                  className="min-w-0 text-sm font-normal"
                   onChange={(e) =>
                     setDraft((v) => ({ ...v, subject: e.target.value }))
                   }
                 />
               </label>
-              <label className="flex flex-col gap-2 text-sm font-semibold text-[#294f64]" htmlFor="reservation-ai-body">
+              <label className="flex flex-col gap-2 text-sm font-semibold text-foreground" htmlFor="reservation-ai-body">
                 Mensaje
-                <textarea
+                <Textarea
                   id="reservation-ai-body"
                   rows={16}
                   maxLength={12000}
                   value={draft.body}
                   disabled={busy}
-                  className="min-h-80 w-full resize-y rounded-lg border border-[#cddce4] bg-white p-3 text-sm font-normal leading-relaxed text-[#203d4d] outline-none transition focus-visible:ring-2 focus-visible:ring-[#2e8493] focus-visible:ring-offset-2 disabled:bg-slate-50"
+                  className="min-h-80 resize-y text-sm font-normal leading-relaxed"
                   onChange={(e) =>
                     setDraft((v) => ({ ...v, body: e.target.value }))
                   }
@@ -461,7 +492,7 @@ export default function EmailChat({
               <Button type="button" onClick={() => void copy()}>
                 <Copy size={16} /> Copiar correo
               </Button>
-              <p className="m-0 text-xs leading-relaxed text-slate-500">
+              <p className="m-0 text-xs leading-relaxed text-muted-foreground">
                 <small>
                   Revisa los datos antes de enviarlo. Tus cambios en el editor
                   se incluyen en la siguiente solicitud.
@@ -469,9 +500,9 @@ export default function EmailChat({
               </p>
             </>
           ) : (
-            <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-12 text-center text-slate-400">
+            <div className="flex flex-col items-center rounded-xl border border-dashed border-border bg-muted px-4 py-12 text-center text-muted-foreground">
               <Mail size={36} aria-hidden="true" />
-              <p className="mb-0 mt-4 max-w-sm text-sm leading-relaxed text-slate-500">
+              <p className="mb-0 mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
                 El asunto y el mensaje aparecerán aquí cuando el asistente
                 prepare el correo.
               </p>
