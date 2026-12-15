@@ -291,152 +291,159 @@ export default function FlightPanel({
         <div className="aux-transfer-layout">
           <Card className="mb-5">
             <CardContent>
-            <form onSubmit={save}>
-              <fieldset className="aux-form" disabled={busy || !canEdit}>
-                <label>
-                  Aerolínea
-                  <Input
-                    maxLength={120}
-                    value={data.airline || ""}
-                    onChange={(e) => update("airline", e.target.value)}
-                    placeholder="Ej.: Avianca, LATAM, JetSMART"
-                  />
-                </label>
-                <label>
-                  Código de reserva
-                  <Input
-                    required
-                    maxLength={120}
-                    value={data.reservationCode}
-                    onChange={(e) => update("reservationCode", e.target.value)}
-                    placeholder="Código de la aerolínea · puedes incluir varios"
-                  />
-                </label>
-                <label className="aux-wide">
-                  Datos de los pasajeros
-                  <Textarea
-                    required
-                    rows={8}
-                    maxLength={6000}
-                    value={data.passengers}
-                    onChange={(e) => update("passengers", e.target.value)}
-                    placeholder="Nombre completo · Documento · Fecha de nacimiento. Un pasajero por línea."
-                  />
-                </label>
-                {passengerText && (
-                  <Button
-                    className="aux-wide"
-                    type="button"
-                    variant="outline"
-                    onClick={() => update("passengers", passengerText)}
-                  >
-                    <Copy size={16} /> Usar pasajeros transcritos
-                  </Button>
-                )}
-                <section className="aux-wide aux-voucher-images">
+              <form onSubmit={save}>
+                <fieldset className="aux-form" disabled={busy || !canEdit}>
                   <label>
-                    Imagen del vuelo o itinerario
-                    <input
-                      type="file"
-                      className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-2 file:text-foreground dark:file:bg-muted"
-                      multiple
-                      accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-                      onChange={(e) => attach(e.currentTarget)}
+                    Aerolínea
+                    <Input
+                      maxLength={120}
+                      value={data.airline || ""}
+                      onChange={(e) => update("airline", e.target.value)}
+                      placeholder="Ej.: Avianca, LATAM, JetSMART"
                     />
                   </label>
-                  <p className="aux-muted">
-                    Al menos 1 imagen · hasta 3 JPG o PNG de 5 MB cada una. Se
-                    imprimen completas, sin recortar.
-                  </p>
-                  <div className="aux-voucher-image-grid">
-                    {data.images?.map((image) => (
-                      <figure key={image.id}>
-                        <img
-                          alt={"Itinerario: " + image.name}
-                          src={imageUrl(image.id)}
-                        />
-                        <figcaption>{image.name}</figcaption>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            update(
-                              "images",
-                              data.images?.filter((i) => i.id !== image.id),
-                            )
-                          }
-                        >
-                          Quitar imagen
-                        </Button>
-                      </figure>
-                    ))}
-                    {files.map((file, i) => (
-                      <figure key={i}>
-                        <img
-                          alt={"Vista previa: " + file.name}
-                          src={previews[i]}
-                        />
-                        <figcaption>{file.name} · sin guardar</figcaption>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setFiles((current) =>
-                              current.filter((_, index) => index !== i),
-                            );
-                            update("confirmed", false);
-                          }}
-                        >
-                          Quitar imagen
-                        </Button>
-                      </figure>
-                    ))}
-                  </div>
-                </section>
-                <label className="aux-check aux-wide">
-                  <input
-                    required
-                    type="checkbox"
-                    checked={data.confirmed}
-                    onChange={(e) => update("confirmed", e.target.checked)}
-                  />{" "}
-                  Revisé la aerolínea, el código de reserva, los pasajeros y la
-                  imagen del vuelo.
-                </label>
-                <Button type="submit" className="aux-wide">
-                  <Save size={17} />
-                  {busy
-                    ? "Guardando…"
-                    : saved
-                      ? "Guardar cambios"
-                      : "Guardar y preparar PDF"}
-                </Button>
-              </fieldset>
-            </form>
-            {saved && (
-              <div className="aux-download">
-                <span>
-                  Reserva {saved.data.reservationCode} ·{" "}
-                  {dirty ? "Cambios sin guardar" : "Versión " + saved.revision}
-                </span>
-                {!dirty ? (
-                  <a
-                    className="aux-download-button"
-                    href={
-                      "/api/auxiliary-operational/flights/" + saved.id + "/pdf"
-                    }
-                  >
-                    <Download size={17} /> Descargar itinerario en PDF
-                  </a>
-                ) : (
-                  <p>
-                    Guarda los cambios para descargar el documento actualizado.
-                  </p>
-                )}
-              </div>
-            )}
+                  <label>
+                    Código de reserva
+                    <Input
+                      required
+                      maxLength={120}
+                      value={data.reservationCode}
+                      onChange={(e) =>
+                        update("reservationCode", e.target.value)
+                      }
+                      placeholder="Código de la aerolínea · puedes incluir varios"
+                    />
+                  </label>
+                  <label className="aux-wide">
+                    Datos de los pasajeros
+                    <Textarea
+                      required
+                      rows={8}
+                      maxLength={6000}
+                      value={data.passengers}
+                      onChange={(e) => update("passengers", e.target.value)}
+                      placeholder="Nombre completo · Documento · Fecha de nacimiento. Un pasajero por línea."
+                    />
+                  </label>
+                  {passengerText && (
+                    <Button
+                      className="aux-wide"
+                      type="button"
+                      variant="outline"
+                      onClick={() => update("passengers", passengerText)}
+                    >
+                      <Copy size={16} /> Usar pasajeros transcritos
+                    </Button>
+                  )}
+                  <section className="aux-wide aux-voucher-images">
+                    <label>
+                      Imagen del vuelo o itinerario
+                      <input
+                        type="file"
+                        className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-2 file:text-foreground dark:file:bg-muted"
+                        multiple
+                        accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                        onChange={(e) => attach(e.currentTarget)}
+                      />
+                    </label>
+                    <p className="aux-muted">
+                      Al menos 1 imagen · hasta 3 JPG o PNG de 5 MB cada una. Se
+                      imprimen completas, sin recortar.
+                    </p>
+                    <div className="aux-voucher-image-grid">
+                      {data.images?.map((image) => (
+                        <figure key={image.id}>
+                          <img
+                            alt={"Itinerario: " + image.name}
+                            src={imageUrl(image.id)}
+                          />
+                          <figcaption>{image.name}</figcaption>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              update(
+                                "images",
+                                data.images?.filter((i) => i.id !== image.id),
+                              )
+                            }
+                          >
+                            Quitar imagen
+                          </Button>
+                        </figure>
+                      ))}
+                      {files.map((file, i) => (
+                        <figure key={i}>
+                          <img
+                            alt={"Vista previa: " + file.name}
+                            src={previews[i]}
+                          />
+                          <figcaption>{file.name} · sin guardar</figcaption>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setFiles((current) =>
+                                current.filter((_, index) => index !== i),
+                              );
+                              update("confirmed", false);
+                            }}
+                          >
+                            Quitar imagen
+                          </Button>
+                        </figure>
+                      ))}
+                    </div>
+                  </section>
+                  <label className="aux-check aux-wide">
+                    <input
+                      required
+                      type="checkbox"
+                      checked={data.confirmed}
+                      onChange={(e) => update("confirmed", e.target.checked)}
+                    />{" "}
+                    Revisé la aerolínea, el código de reserva, los pasajeros y
+                    la imagen del vuelo.
+                  </label>
+                  <Button type="submit" className="aux-wide">
+                    <Save size={17} />
+                    {busy
+                      ? "Guardando…"
+                      : saved
+                        ? "Guardar cambios"
+                        : "Guardar y preparar PDF"}
+                  </Button>
+                </fieldset>
+              </form>
+              {saved && (
+                <div className="aux-download">
+                  <span>
+                    Reserva {saved.data.reservationCode} ·{" "}
+                    {dirty
+                      ? "Cambios sin guardar"
+                      : "Versión " + saved.revision}
+                  </span>
+                  {!dirty ? (
+                    <a
+                      className="aux-download-button"
+                      href={
+                        "/api/auxiliary-operational/flights/" +
+                        saved.id +
+                        "/pdf"
+                      }
+                    >
+                      <Download size={17} /> Descargar itinerario en PDF
+                    </a>
+                  ) : (
+                    <p>
+                      Guarda los cambios para descargar el documento
+                      actualizado.
+                    </p>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
           <aside className="aux-card aux-flight-preview">

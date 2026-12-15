@@ -255,7 +255,12 @@ export default function TransferRequestPanel({
           </div>
         </div>
         {canEdit && !editingTours && (
-          <Button variant="outline" type="button" onClick={fresh} disabled={busy}>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={fresh}
+            disabled={busy}
+          >
             <Plus size={16} /> Nueva solicitud
           </Button>
         )}
@@ -395,7 +400,9 @@ export default function TransferRequestPanel({
                                     {choices ? (
                                       <Select
                                         required
-                                        value={String(data[k] ?? "") || undefined}
+                                        value={
+                                          String(data[k] ?? "") || undefined
+                                        }
                                         onValueChange={(value) =>
                                           setData({
                                             ...data,
@@ -485,9 +492,7 @@ export default function TransferRequestPanel({
                           Revisa fechas y horarios. Guardar prepara también el
                           voucher; todavía no envía la solicitud al operador.
                         </p>
-                        <Button
-                          disabled={!requestId || busy}
-                        >
+                        <Button disabled={!requestId || busy}>
                           <Send size={16} />
                           {busy ? "Guardando…" : "Guardar solicitud y voucher"}
                         </Button>
@@ -1167,12 +1172,7 @@ function TransferRepliesPanel({
           <p className="text-[11px] text-muted-foreground">
             Actualiza bajo demanda. Cierra y vuelve a abrir para refrescar.
           </p>
-          <Button
-            type="button"
-            onClick={onClose}
-            size="sm"
-            variant="outline"
-          >
+          <Button type="button" onClick={onClose} size="sm" variant="outline">
             Cerrar
           </Button>
         </div>

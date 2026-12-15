@@ -202,7 +202,9 @@ export default function EmailChat({
               Nueva conversación
             </Button>
           </div>
-          <p className={`m-0 inline-flex w-fit rounded-md px-2 py-1 text-sm ${loading ? "bg-muted text-muted-foreground" : enabled ? "bg-primary/10 text-primary" : "bg-amber-50 text-amber-800"}`}>
+          <p
+            className={`m-0 inline-flex w-fit rounded-md px-2 py-1 text-sm ${loading ? "bg-muted text-muted-foreground" : enabled ? "bg-primary/10 text-primary" : "bg-amber-50 text-amber-800"}`}
+          >
             {loading
               ? "Comprobando conexión…"
               : enabled
@@ -217,7 +219,10 @@ export default function EmailChat({
           )}
           {canEditPrompts && (
             <p className="m-0 text-sm text-muted-foreground">
-              <a className="font-medium text-blue-700 underline-offset-4 hover:underline" href="/gerencia/instrucciones-ia">
+              <a
+                className="font-medium text-blue-700 underline-offset-4 hover:underline"
+                href="/gerencia/instrucciones-ia"
+              >
                 Editar instrucciones del chat →
               </a>
             </p>
@@ -318,13 +323,15 @@ export default function EmailChat({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {["Operador internacional", "Hotel", "Equipo interno"].map(
-                        (v) => (
-                          <SelectItem key={v} value={v}>
-                            {v}
-                          </SelectItem>
-                        ),
-                      )}
+                      {[
+                        "Operador internacional",
+                        "Hotel",
+                        "Equipo interno",
+                      ].map((v) => (
+                        <SelectItem key={v} value={v}>
+                          {v}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </label>
@@ -412,7 +419,10 @@ export default function EmailChat({
             </>
           )}
           <form className="space-y-3" onSubmit={send}>
-            <label className="flex flex-col gap-2 text-sm font-semibold text-foreground" htmlFor="reservation-ai-message">
+            <label
+              className="flex flex-col gap-2 text-sm font-semibold text-foreground"
+              htmlFor="reservation-ai-message"
+            >
               ¿Qué necesitas redactar o ajustar?
               <Textarea
                 id="reservation-ai-message"
@@ -445,7 +455,10 @@ export default function EmailChat({
             </Button>
           </form>
           {error && (
-            <p role="alert" className="m-0 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+            <p
+              role="alert"
+              className="m-0 rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+            >
               {error}
             </p>
           )}
@@ -462,7 +475,10 @@ export default function EmailChat({
           )}
           {draft.body || draft.subject ? (
             <>
-              <label className="flex flex-col gap-2 text-sm font-semibold text-foreground" htmlFor="reservation-ai-subject">
+              <label
+                className="flex flex-col gap-2 text-sm font-semibold text-foreground"
+                htmlFor="reservation-ai-subject"
+              >
                 Asunto
                 <Input
                   id="reservation-ai-subject"
@@ -475,7 +491,10 @@ export default function EmailChat({
                   }
                 />
               </label>
-              <label className="flex flex-col gap-2 text-sm font-semibold text-foreground" htmlFor="reservation-ai-body">
+              <label
+                className="flex flex-col gap-2 text-sm font-semibold text-foreground"
+                htmlFor="reservation-ai-body"
+              >
                 Mensaje
                 <Textarea
                   id="reservation-ai-body"

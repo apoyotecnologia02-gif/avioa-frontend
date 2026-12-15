@@ -152,7 +152,12 @@ export default function AuxiliaryPasswordImport({
             </>
           )}
           <div className="aux-actions">
-            <Button type="button" variant="outline" disabled={busy} onClick={close}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={close}
+            >
               Cancelar
             </Button>
             <Button
