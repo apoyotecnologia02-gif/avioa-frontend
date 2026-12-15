@@ -21,6 +21,25 @@ import {
   TRANSFER_IMAGE_LIMIT,
   TRANSFER_IMAGE_BYTES,
 } from "@/lib/auxiliary-operational/domain/transfer-images";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 async function api<T>(path: string, init?: RequestInit) {
   const response = await auxiliaryFetch(
       "/api/auxiliary-operational/flights" + path,
@@ -223,41 +242,41 @@ export default function FlightPanel({
     encodeURIComponent(id);
   return (
     <>
-      <section className="aux-card">
-        <div className="aux-section-head">
-          <h2>
-            <Plane size={21} /> Itinerarios de vuelos
-          </h2>
+      <Card className="mb-5">
+        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+          <div className="min-w-0">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Plane size={21} /> Itinerarios de vuelos
+            </CardTitle>
+            <CardDescription className="mt-2">
+              Hoja membreteada de aVioa para enviar al pasajero. Completa la
+              aerolínea, el código de reserva, los datos de los pasajeros y la
+              imagen del vuelo de regreso o del itinerario completo.
+            </CardDescription>
+          </div>
           {canEdit && (
-            <button type="button" disabled={busy} onClick={reset}>
+            <Button
+              variant="outline"
+              type="button"
+              disabled={busy}
+              onClick={reset}
+            >
               <Plus size={17} /> Nuevo itinerario
-            </button>
+            </Button>
           )}
-        </div>
-        <p>
-          Hoja membreteada de aVioa para enviar al pasajero. Completa la
-          aerolínea, el código de reserva, los datos de los pasajeros y la
-          imagen del vuelo de regreso o del itinerario completo.
-        </p>
-        <div className="aux-actions">
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={view === "edit"}
-            onClick={() => setView("edit")}
+        </CardHeader>
+        <CardContent className="pt-0">
+          <Tabs
+            value={view}
+            onValueChange={(value) => setView(value as typeof view)}
           >
-            Crear / editar
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={view === "history"}
-            onClick={() => setView("history")}
-          >
-            Itinerarios guardados
-          </button>
-        </div>
-      </section>
+            <TabsList aria-label="Secciones de itinerarios de vuelos">
+              <TabsTrigger value="edit">Crear o editar</TabsTrigger>
+              <TabsTrigger value="history">Itinerarios guardados</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </CardContent>
+      </Card>
       {error && (
         <p className="aux-error" role="alert">
           {error}
@@ -270,12 +289,13 @@ export default function FlightPanel({
       )}
       {view === "edit" && (
         <div className="aux-transfer-layout">
-          <section className="aux-card">
+          <Card className="mb-5">
+            <CardContent>
             <form onSubmit={save}>
               <fieldset className="aux-form" disabled={busy || !canEdit}>
                 <label>
                   Aerolínea
-                  <input
+                  <Input
                     maxLength={120}
                     value={data.airline || ""}
                     onChange={(e) => update("airline", e.target.value)}
@@ -284,7 +304,7 @@ export default function FlightPanel({
                 </label>
                 <label>
                   Código de reserva
-                  <input
+                  <Input
                     required
                     maxLength={120}
                     value={data.reservationCode}
@@ -294,7 +314,7 @@ export default function FlightPanel({
                 </label>
                 <label className="aux-wide">
                   Datos de los pasajeros
-                  <textarea
+                  <Textarea
                     required
                     rows={8}
                     maxLength={6000}
@@ -304,19 +324,21 @@ export default function FlightPanel({
                   />
                 </label>
                 {passengerText && (
-                  <button
+                  <Button
                     className="aux-wide"
                     type="button"
+                    variant="outline"
                     onClick={() => update("passengers", passengerText)}
                   >
                     <Copy size={16} /> Usar pasajeros transcritos
-                  </button>
+                  </Button>
                 )}
                 <section className="aux-wide aux-voucher-images">
                   <label>
                     Imagen del vuelo o itinerario
                     <input
                       type="file"
+                      className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-2 file:text-foreground dark:file:bg-muted"
                       multiple
                       accept="image/jpeg,image/png,.jpg,.jpeg,.png"
                       onChange={(e) => attach(e.currentTarget)}
@@ -334,8 +356,10 @@ export default function FlightPanel({
                           src={imageUrl(image.id)}
                         />
                         <figcaption>{image.name}</figcaption>
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           onClick={() =>
                             update(
                               "images",
@@ -344,7 +368,7 @@ export default function FlightPanel({
                           }
                         >
                           Quitar imagen
-                        </button>
+                        </Button>
                       </figure>
                     ))}
                     {files.map((file, i) => (
@@ -354,8 +378,10 @@ export default function FlightPanel({
                           src={previews[i]}
                         />
                         <figcaption>{file.name} · sin guardar</figcaption>
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           onClick={() => {
                             setFiles((current) =>
                               current.filter((_, index) => index !== i),
@@ -364,7 +390,7 @@ export default function FlightPanel({
                           }}
                         >
                           Quitar imagen
-                        </button>
+                        </Button>
                       </figure>
                     ))}
                   </div>
@@ -379,14 +405,14 @@ export default function FlightPanel({
                   Revisé la aerolínea, el código de reserva, los pasajeros y la
                   imagen del vuelo.
                 </label>
-                <button type="submit" className="aux-primary aux-wide">
+                <Button type="submit" className="aux-wide">
                   <Save size={17} />
                   {busy
                     ? "Guardando…"
                     : saved
                       ? "Guardar cambios"
                       : "Guardar y preparar PDF"}
-                </button>
+                </Button>
               </fieldset>
             </form>
             {saved && (
@@ -411,11 +437,12 @@ export default function FlightPanel({
                 )}
               </div>
             )}
-          </section>
+            </CardContent>
+          </Card>
           <aside className="aux-card aux-flight-preview">
             <div className="aux-flight-letterhead">
               <img
-                src="/avioa-logo-original.png"
+                src="/avioa-logo.png"
                 alt="aVioa Agencia de Viajes"
                 width={500}
                 height={260}
@@ -468,33 +495,38 @@ export default function FlightPanel({
         </div>
       )}
       {view === "history" && (
-        <section className="aux-card">
-          <h2>Itinerarios guardados</h2>
-          <label>
-            Buscar por código de reserva
-            <input
-              type="search"
-              value={query}
-              maxLength={200}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
-          <div className="aux-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Reserva</th>
-                  <th>Creado por</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card className="mb-5">
+          <CardHeader>
+            <CardTitle className="text-lg">Itinerarios guardados</CardTitle>
+            <CardDescription>
+              Busca, consulta y descarga los itinerarios guardados.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <label className="flex flex-col gap-2 sm:max-w-sm">
+              Buscar por código de reserva
+              <Input
+                type="search"
+                value={query}
+                maxLength={200}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Reserva</TableHead>
+                  <TableHead>Creado por</TableHead>
+                  <TableHead>Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>
+                  <TableRow key={row.id}>
+                    <TableCell>
                       <strong>{row.data.reservationCode}</strong>
                       <small>
                         {row.data.airline || "Aerolínea sin registrar"}
@@ -503,75 +535,107 @@ export default function FlightPanel({
                         {row.data.images?.length || 0} imágenes · versión{" "}
                         {row.revision}
                       </small>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {row.createdBy}
                       <small>
                         {new Date(row.updatedAt).toLocaleString("es-CO", {
                           timeZone: "America/Bogota",
                         })}
                       </small>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <div className="aux-actions">
-                        <button
+                        <Button
+                          size="sm"
+                          variant="outline"
                           type="button"
                           disabled={busy}
                           onClick={() => open(row)}
                         >
                           {canEdit ? "Abrir / editar" : "Consultar"}
-                        </button>
-                        <a
-                          href={
-                            "/api/auxiliary-operational/flights/" +
-                            row.id +
-                            "/pdf"
-                          }
-                        >
-                          <Download size={15} /> PDF
-                        </a>
+                        </Button>
+                        <Button size="sm" variant="outline" asChild>
+                          <a
+                            href={
+                              "/api/auxiliary-operational/flights/" +
+                              row.id +
+                              "/pdf"
+                            }
+                          >
+                            <Download size={15} /> PDF
+                          </a>
+                        </Button>
                         {canEdit && (
-                          <button
+                          <Button
+                            size="sm"
+                            variant="destructive"
                             type="button"
                             disabled={busy}
-                            className="aux-delete"
                             onClick={() => void remove(row)}
                           >
                             <Trash2 size={15} /> Eliminar
-                          </button>
+                          </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          {!rows.length && <p>No hay itinerarios para esta búsqueda.</p>}
-          <div className="aux-actions">
-            <button
-              disabled={busy || page <= 1}
-              onClick={() => setPage((n) => n - 1)}
-            >
-              Anterior
-            </button>
-            <small>
-              {page} / {pages}
-            </small>
-            <button
-              disabled={busy || page >= pages}
-              onClick={() => setPage((n) => n + 1)}
-            >
-              Siguiente
-            </button>
-            <button
-              disabled={busy}
-              onClick={() => void load().catch((e) => setError(e.message))}
-            >
-              Actualizar
-            </button>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+            {!rows.length && (
+              <div
+                className="aux-notice flex flex-wrap items-center justify-between gap-3"
+                role="status"
+              >
+                <p className="m-0">
+                  {query.trim()
+                    ? "No hay itinerarios que coincidan con esta búsqueda."
+                    : "Todavía no hay itinerarios guardados."}
+                </p>
+                {!!query.trim() && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setQuery("")}
+                  >
+                    Limpiar búsqueda
+                  </Button>
+                )}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy || page <= 1}
+                onClick={() => setPage((n) => n - 1)}
+              >
+                Anterior
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Página {page} de {pages}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy || page >= pages}
+                onClick={() => setPage((n) => n + 1)}
+              >
+                Siguiente
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void load().catch((e) => setError(e.message))}
+              >
+                Actualizar
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </>
   );

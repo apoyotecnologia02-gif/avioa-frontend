@@ -29,6 +29,22 @@ import {
 } from "@/lib/auxiliary-operational/domain/transfer-requests";
 import TransferRequestToursEditor from "./transfer-request-tours-editor";
 import { api } from "@/lib/axios";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 const groups = [
   {
     title: "Reserva y pasajeros",
@@ -224,25 +240,26 @@ export default function TransferRequestPanel({
       .includes(query.toLowerCase()),
   );
   return (
-    <section className="aux-card aux-transfer-request tr-native">
-      <div className="aux-request-heading">
-        <div className="aux-request-icon">
-          <Bus size={30} />
-        </div>
-        <div>
-          <span className="aux-request-eyebrow">AVIOA · OPERACIÓN</span>
-          <h2>Solicitud de traslados</h2>
-          <p>
-            Completa los datos una vez: prepara la solicitud y su voucher de
-            traslados.
-          </p>
+    <Card className="mb-5 gap-0 overflow-hidden p-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border bg-card px-6 py-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <Bus size={20} />
+          </span>
+          <div className="min-w-0">
+            <CardTitle className="text-lg">Solicitud de traslados</CardTitle>
+            <CardDescription className="mt-1">
+              Completa los datos una vez: prepara la solicitud y su voucher de
+              traslados.
+            </CardDescription>
+          </div>
         </div>
         {canEdit && !editingTours && (
-          <button type="button" onClick={fresh} disabled={busy}>
+          <Button variant="outline" type="button" onClick={fresh} disabled={busy}>
             <Plus size={16} /> Nueva solicitud
-          </button>
+          </Button>
         )}
-      </div>
+      </CardHeader>
       <div className="tr-workspace">
         {error && (
           <p className="aux-error" role="alert">
@@ -279,11 +296,10 @@ export default function TransferRequestPanel({
                 <fieldset disabled={busy} className="tr-fieldset">
                   <label className="tr-destination-choice">
                     Destino u operador
-                    <select
+                    <Select
                       required
-                      value={data.destination}
-                      onChange={(e) => {
-                        const destination = e.target.value;
+                      value={data.destination || undefined}
+                      onValueChange={(destination) => {
                         setData({ ...data, destination });
                         if (destination === "On Vacation")
                           window.open(
@@ -293,14 +309,20 @@ export default function TransferRequestPanel({
                           );
                       }}
                     >
-                      <option value="">Selecciona</option>
-                      {Object.keys(transferOperators).map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                      <option value="On Vacation">
-                        On Vacation · Formulario del operador
-                      </option>
-                    </select>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Selecciona" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.keys(transferOperators).map((v) => (
+                          <SelectItem key={v} value={v}>
+                            {v}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="On Vacation">
+                          On Vacation · Formulario del operador
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
                   </label>
                   {data.destination === "On Vacation" ? (
                     <div className="tr-external-operator">
@@ -371,23 +393,29 @@ export default function TransferRequestPanel({
                                     {transferLabels[k]}
                                     {required ? " *" : ""}
                                     {choices ? (
-                                      <select
+                                      <Select
                                         required
-                                        value={data[k]}
-                                        onChange={(e) =>
+                                        value={String(data[k] ?? "") || undefined}
+                                        onValueChange={(value) =>
                                           setData({
                                             ...data,
-                                            [k]: e.target.value,
+                                            [k]: value,
                                           })
                                         }
                                       >
-                                        <option value="">Selecciona</option>
-                                        {choices.map((v) => (
-                                          <option key={v}>{v}</option>
-                                        ))}
-                                      </select>
+                                        <SelectTrigger className="w-full">
+                                          <SelectValue placeholder="Selecciona" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {choices.map((v) => (
+                                            <SelectItem key={v} value={v}>
+                                              {v}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
                                     ) : k === "tourNotes" ? (
-                                      <textarea
+                                      <Textarea
                                         required={required}
                                         placeholder="Ej.: Playa Blanca con almuerzo"
                                         rows={3}
@@ -401,7 +429,7 @@ export default function TransferRequestPanel({
                                         }
                                       />
                                     ) : (
-                                      <input
+                                      <Input
                                         required={required}
                                         type={type}
                                         min={
@@ -457,13 +485,12 @@ export default function TransferRequestPanel({
                           Revisa fechas y horarios. Guardar prepara también el
                           voucher; todavía no envía la solicitud al operador.
                         </p>
-                        <button
-                          className="aux-primary"
+                        <Button
                           disabled={!requestId || busy}
                         >
                           <Send size={16} />
                           {busy ? "Guardando…" : "Guardar solicitud y voucher"}
-                        </button>
+                        </Button>
                       </div>
                     </>
                   )}
@@ -518,7 +545,8 @@ export default function TransferRequestPanel({
                     </>
                   ) : (
                     canEdit && (
-                      <button
+                      <Button
+                        variant="outline"
                         disabled={busy}
                         onClick={async () => {
                           if (
@@ -530,21 +558,22 @@ export default function TransferRequestPanel({
                         }}
                       >
                         Preparar voucher con estos datos
-                      </button>
+                      </Button>
                     )
                   )}
                 </div>
                 {canEdit && (
                   <div className="tr-actions">
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
                       disabled={
                         busy || active.state === "sending" || !active.voucherId
                       }
                       onClick={() => editTours(active)}
                     >
                       <Pencil size={16} /> Editar tours
-                    </button>
+                    </Button>
                     {active.state === "pending" && (
                       <>
                         {operatorFor(active.data).whatsapp ? (
@@ -558,8 +587,7 @@ export default function TransferRequestPanel({
                           </a>
                         ) : operatorFor(active.data).emails.length > 0 ? (
                           emailConfigured ? (
-                            <button
-                              className="aux-primary"
+                            <Button
                               disabled={busy}
                               onClick={async () => {
                                 if (
@@ -574,7 +602,7 @@ export default function TransferRequestPanel({
                               }}
                             >
                               Enviar correo al operador
-                            </button>
+                            </Button>
                           ) : (
                             <a
                               className="tr-email"
@@ -598,7 +626,8 @@ export default function TransferRequestPanel({
                             destino.
                           </p>
                         )}
-                        <button
+                        <Button
+                          variant="outline"
                           disabled={
                             busy ||
                             (!operatorFor(active.data).emails.length &&
@@ -618,13 +647,14 @@ export default function TransferRequestPanel({
                           }}
                         >
                           Ya lo envié manualmente
-                        </button>
+                        </Button>
                       </>
                     )}
                     {["sent", "manual", "correction"].includes(
                       active.state,
                     ) && (
-                      <button
+                      <Button
+                        variant="outline"
                         disabled={busy}
                         onClick={() => {
                           if (
@@ -641,9 +671,10 @@ export default function TransferRequestPanel({
                       >
                         <CheckCircle size={16} /> Registrar confirmación del
                         operador
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button
+                      variant="outline"
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(
@@ -660,15 +691,16 @@ export default function TransferRequestPanel({
                       }}
                     >
                       <Copy size={16} /> Copiar mensaje
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="aux-delete tr-delete"
+                      variant="destructive"
+                      className="tr-delete"
                       disabled={busy || active.state === "sending"}
                       onClick={() => void remove(active)}
                     >
                       <Trash2 size={16} /> Eliminar solicitud
-                    </button>
+                    </Button>
                   </div>
                 )}
                 <p className="aux-muted">
@@ -684,17 +716,19 @@ export default function TransferRequestPanel({
               <section className="tr-history">
                 <div className="aux-section-head">
                   <h3>Solicitudes guardadas</h3>
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="outline"
                     disabled={busy}
                     onClick={() => void load()}
                   >
                     Actualizar
-                  </button>
+                  </Button>
                 </div>
                 <label>
                   Buscar reserva, pasajero o destino
-                  <input
+                  <Input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                   />
@@ -729,21 +763,25 @@ export default function TransferRequestPanel({
                           <td>{transferStateLabels[r.state] || r.state}</td>
                           <td>
                             {r.voucherId ? (
-                              <button
+                              <Button
                                 type="button"
-                                className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2 py-1 text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8"
                                 disabled={busy}
                                 onClick={() => setRepliesFor(r)}
                                 title="Ver respuestas del operador"
                               >
                                 <MessageSquare size={15} />
-                              </button>
+                              </Button>
                             ) : (
-                              <small className="text-gray-400">-</small>
+                              <small className="text-muted-foreground">-</small>
                             )}
                           </td>
                           <td>
-                            <button
+                            <Button
+                              size="sm"
+                              variant="outline"
                               disabled={busy}
                               onClick={() => {
                                 if (
@@ -760,7 +798,7 @@ export default function TransferRequestPanel({
                               }}
                             >
                               Ver solicitud
-                            </button>
+                            </Button>
                             {r.voucherId && (
                               <a
                                 href={
@@ -773,8 +811,10 @@ export default function TransferRequestPanel({
                               </a>
                             )}
                             {canEdit && (
-                              <button
+                              <Button
                                 type="button"
+                                size="sm"
+                                variant="outline"
                                 disabled={
                                   busy || r.state === "sending" || !r.voucherId
                                 }
@@ -785,12 +825,14 @@ export default function TransferRequestPanel({
                                 onClick={() => editTours(r)}
                               >
                                 <Pencil size={15} /> Editar tours
-                              </button>
+                              </Button>
                             )}
                             {canEdit && (
-                              <button
+                              <Button
                                 type="button"
-                                className="aux-delete tr-delete"
+                                size="sm"
+                                variant="destructive"
+                                className="tr-delete"
                                 disabled={busy || r.state === "sending"}
                                 aria-label={
                                   "Eliminar solicitud " +
@@ -801,7 +843,7 @@ export default function TransferRequestPanel({
                                 onClick={() => void remove(r)}
                               >
                                 <Trash2 size={15} /> Eliminar
-                              </button>
+                              </Button>
                             )}
                           </td>
                         </tr>
@@ -831,7 +873,7 @@ export default function TransferRequestPanel({
           </>
         )}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -920,18 +962,18 @@ function TransferRepliesPanel({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5"
+        className="w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden rounded-2xl bg-card text-card-foreground shadow-2xl ring-1 ring-slate-900/5"
       >
-        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-slate-100 bg-slate-50/60">
+        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-border bg-muted/60">
           <div className="flex items-start gap-3 min-w-0">
             <div className="flex-shrink-0 rounded-xl bg-blue-100 p-2.5 text-blue-600">
               <MessageSquare size={20} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-semibold text-slate-900 leading-tight truncate">
+              <h3 className="text-base font-semibold text-foreground leading-tight truncate">
                 Conversación · {reservationCode}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">
+              <p className="text-xs text-muted-foreground mt-0.5 truncate">
                 {holder}
                 {!loading && (
                   <>
@@ -943,40 +985,42 @@ function TransferRepliesPanel({
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex-shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+            size="icon"
+            variant="ghost"
+            className="flex-shrink-0 text-muted-foreground"
           >
             <X size={18} />
-          </button>
+          </Button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {error && (
             <div
               role="alert"
-              className="mb-4 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700"
+              className="mb-4 rounded-lg bg-destructive/10 border border-destructive/30 px-3 py-2 text-sm text-foreground"
             >
               {error}
             </div>
           )}
 
           {loading ? (
-            <div className="flex items-center justify-center py-12 gap-2 text-slate-500">
+            <div className="flex items-center justify-center py-12 gap-2 text-muted-foreground">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
               <span className="text-sm">Cargando respuestas…</span>
             </div>
           ) : replies.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
-              <div className="mb-3 rounded-full bg-slate-100 p-3 text-slate-400">
+              <div className="mb-3 rounded-full bg-muted p-3 text-muted-foreground">
                 <Mail size={22} />
               </div>
-              <p className="text-sm font-medium text-slate-700">
+              <p className="text-sm font-medium text-foreground">
                 Aún no hay respuestas
               </p>
-              <p className="mt-1 text-xs text-slate-500 max-w-xs">
+              <p className="mt-1 text-xs text-muted-foreground max-w-xs">
                 Cuando el operador responda al correo, la respuesta aparecerá
                 aquí.
               </p>
@@ -1014,29 +1058,29 @@ function TransferRepliesPanel({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline justify-between gap-2 mb-1">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-sm font-semibold text-slate-900 truncate">
+                          <span className="text-sm font-semibold text-foreground truncate">
                             {displayName}
                           </span>
                           {isOwn && (
-                            <span className="flex-shrink-0 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+                            <span className="flex-shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
                               Tú
                             </span>
                           )}
                         </div>
                         <span
-                          className="flex-shrink-0 text-[11px] text-slate-500"
+                          className="flex-shrink-0 text-[11px] text-muted-foreground"
                           title={new Date(r.receivedAt).toLocaleString("es-CO")}
                         >
                           {formatReplyDate(r.receivedAt)}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 mb-2 truncate">
+                      <p className="text-[11px] text-muted-foreground mb-2 truncate">
                         {email}
                       </p>
 
-                      <div className="rounded-xl rounded-tl-sm bg-slate-50 border border-slate-100 px-4 py-3 text-[14px] leading-relaxed text-slate-800">
+                      <div className="rounded-xl rounded-tl-sm bg-muted/60 border border-border px-4 py-3 text-[14px] leading-relaxed text-foreground">
                         {isEmpty ? (
-                          <em className="text-slate-400">
+                          <em className="text-muted-foreground">
                             (Sin contenido reconocido. Abre el correo original
                             abajo.)
                           </em>
@@ -1046,33 +1090,36 @@ function TransferRepliesPanel({
                           </p>
                         )}
                         {isLong && (
-                          <button
+                          <Button
                             type="button"
+                            variant="link"
                             onClick={() =>
                               setExpanded((p) => ({
                                 ...p,
                                 [r.id]: !p[r.id],
                               }))
                             }
-                            className="mt-2 text-xs font-medium text-blue-600 hover:text-blue-700"
+                            className="mt-2 h-auto p-0 text-xs"
                           >
                             {isExpanded ? "Mostrar menos" : "Mostrar más"}
-                          </button>
+                          </Button>
                         )}
                       </div>
 
                       <div className="mt-2">
                         {value === undefined && (
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="sm"
                             onClick={() => void loadRaw(r.id)}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-700 transition-colors"
+                            className="h-auto px-1 py-0 text-[11px] font-medium text-muted-foreground"
                           >
                             <ChevronDown size={12} /> Ver correo original
-                          </button>
+                          </Button>
                         )}
                         {value === "loading" && (
-                          <small className="text-[11px] text-slate-400">
+                          <small className="text-[11px] text-muted-foreground">
                             Cargando original…
                           </small>
                         )}
@@ -1091,7 +1138,7 @@ function TransferRepliesPanel({
                               }))
                             }
                           >
-                            <summary className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-700 list-none">
+                            <summary className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground list-none">
                               {raw[`${r.id}__open`] === "" ? (
                                 <>
                                   <ChevronDown size={12} /> Ver correo original
@@ -1116,17 +1163,18 @@ function TransferRepliesPanel({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-6 py-3 border-t border-slate-100 bg-slate-50/60">
-          <p className="text-[11px] text-slate-500">
+        <div className="flex items-center justify-between gap-3 px-6 py-3 border-t border-border bg-muted/60">
+          <p className="text-[11px] text-muted-foreground">
             Actualiza bajo demanda. Cierra y vuelve a abrir para refrescar.
           </p>
-          <button
+          <Button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            size="sm"
+            variant="outline"
           >
             Cerrar
-          </button>
+          </Button>
         </div>
       </div>
     </div>

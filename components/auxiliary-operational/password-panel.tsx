@@ -17,6 +17,8 @@ import {
   Save,
 } from "lucide-react";
 import AuxiliaryPasswordImport from "./password-import";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { PasswordEntry } from "@/lib/auxiliary-operational/domain/auxiliary-passwords";
 type Entry = Omit<PasswordEntry, "password">;
 const blank = { name: "", username: "", password: "", link: "" };
@@ -123,9 +125,8 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
           <KeyRound size={21} /> Contraseñas de Auxiliares
         </h2>
         {canEdit && (
-          <button
+          <Button
             type="button"
-            className="aux-primary"
             disabled={busy || loading}
             onClick={() => {
               close();
@@ -135,7 +136,7 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
             }}
           >
             <Plus size={17} /> Guardar contraseña
-          </button>
+          </Button>
         )}
       </div>
       <p>Accesos compartidos del equipo de Auxiliares operativos.</p>
@@ -154,8 +155,9 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
         Buscar plataforma o usuario
         <div className="aux-password-search">
           <Search size={18} />
-          <input
+          <Input
             type="search"
+            className="flex-1"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar por plataforma, usuario o enlace…"
@@ -181,7 +183,7 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
           <fieldset className="aux-form" disabled={busy}>
             <label>
               Plataforma
-              <input
+              <Input
                 required
                 maxLength={150}
                 value={form.name}
@@ -193,7 +195,7 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
             </label>
             <label>
               Usuario
-              <input
+              <Input
                 required
                 autoComplete="off"
                 maxLength={320}
@@ -205,7 +207,7 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
             </label>
             <label>
               Contraseña
-              <input
+              <Input
                 required
                 type={showForm ? "text" : "password"}
                 autoComplete="new-password"
@@ -218,7 +220,7 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
             </label>
             <label>
               Enlace · opcional
-              <input
+              <Input
                 type="url"
                 maxLength={2000}
                 value={form.link}
@@ -229,21 +231,23 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
               />
             </label>
             <div className="aux-actions aux-wide">
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="outline"
                 aria-pressed={showForm}
                 onClick={() => setShowForm((v) => !v)}
               >
                 {showForm ? <EyeOff size={16} /> : <Eye size={16} />}{" "}
                 {showForm ? "Ocultar" : "Ver contraseña"}
-              </button>
-              <button type="button" onClick={close}>
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={close}>
                 Cancelar
-              </button>
-              <button type="submit" className="aux-primary">
+              </Button>
+              <Button type="submit" size="sm">
                 <Save size={16} />
                 {busy ? "Guardando…" : "Guardar"}
-              </button>
+              </Button>
             </div>
           </fieldset>
         </form>
@@ -266,8 +270,10 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
               <span className="aux-muted">Contraseña</span>
               <p>{revealed[e.id] ?? "••••••••••••"}</p>
               <div className="aux-actions">
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  variant="outline"
                   disabled={busy}
                   aria-label={`${revealed[e.id] ? "Ocultar" : "Ver"} contraseña de ${e.name}`}
                   onClick={() => {
@@ -286,9 +292,11 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
                 >
                   {revealed[e.id] ? <EyeOff size={16} /> : <Eye size={16} />}{" "}
                   {revealed[e.id] ? "Ocultar" : "Ver"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="outline"
                   disabled={busy}
                   onClick={() =>
                     void act(async () => {
@@ -299,7 +307,7 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
                   }
                 >
                   <Copy size={16} /> Copiar
-                </button>
+                </Button>
               </div>
               {e.link && (
                 <a href={e.link} target="_blank" rel="noopener noreferrer">
@@ -308,8 +316,10 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
               )}
               {canEdit && (
                 <div className="aux-actions">
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="outline"
                     disabled={busy}
                     onClick={() =>
                       void act(async () => {
@@ -326,10 +336,11 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
                     }
                   >
                     <Pencil size={15} /> Editar
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className="aux-delete"
+                    size="sm"
+                    variant="destructive"
                     disabled={busy}
                     onClick={() => {
                       if (
@@ -350,7 +361,7 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
                     }}
                   >
                     <Trash2 size={15} /> Eliminar
-                  </button>
+                  </Button>
                 </div>
               )}
             </article>

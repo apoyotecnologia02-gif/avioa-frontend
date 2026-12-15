@@ -2,6 +2,7 @@
 import { auxiliaryFetch } from "@/lib/auxiliary-operational/client";
 import { useState } from "react";
 import { Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { parseReservationPasswordFile } from "@/lib/auxiliary-operational/domain/reservation-password-import";
 import { vaultIdentity } from "@/lib/auxiliary-operational/domain/vault-import";
 import type { VaultData } from "@/lib/auxiliary-operational/domain/vault-crypto";
@@ -78,14 +79,15 @@ export default function AuxiliaryPasswordImport({
   }
   return (
     <div className="aux-password-import">
-      <button
+      <Button
         type="button"
+        variant="outline"
         disabled={disabled || busy}
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <Upload size={17} /> Importar Excel
-      </button>
+      </Button>
       {open && (
         <section className="aux-password-editor">
           <h3>Importar contraseñas desde Excel</h3>
@@ -103,6 +105,7 @@ export default function AuxiliaryPasswordImport({
             Seleccionar Excel
             <input
               type="file"
+              className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-2 file:text-foreground dark:file:bg-muted"
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               disabled={disabled || busy}
               onChange={(e) => {
@@ -149,17 +152,16 @@ export default function AuxiliaryPasswordImport({
             </>
           )}
           <div className="aux-actions">
-            <button type="button" disabled={busy} onClick={close}>
+            <Button type="button" variant="outline" disabled={busy} onClick={close}>
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="aux-primary"
               disabled={disabled || busy || !rows.length || newCount === 0}
               onClick={() => void save()}
             >
               Importar {newCount || ""} contraseñas
-            </button>
+            </Button>
           </div>
         </section>
       )}

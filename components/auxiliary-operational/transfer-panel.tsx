@@ -36,6 +36,26 @@ import {
 import { transferFlightDetails } from "@/lib/auxiliary-operational/domain/transfer-flight-details";
 import TransferFlightPreview from "./transfer-flight-preview";
 import { voucherSupportContact } from "@/lib/auxiliary-operational/domain/aux-voucher";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 async function api<T>(url: string, init?: RequestInit) {
   const r = await auxiliaryFetch("/api/auxiliary-operational/transfers" + url, {
       cache: "no-store",
@@ -341,41 +361,41 @@ export default function TransferPanel({
   }
   return (
     <>
-      <section className="aux-card">
-        <div className="aux-section-head">
-          <h2>
-            <Bus size={21} /> Vouchers de tours y traslados
-          </h2>
+      <Card className="mb-5">
+        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+          <div className="min-w-0">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Bus size={21} /> Vouchers de tours y traslados
+            </CardTitle>
+            <CardDescription className="mt-2">
+              Elige un formato de operador y completa los datos del viaje, la ida
+              y el regreso. Las instrucciones y contactos se cargan
+              automáticamente. También puedes usar el traslado general.
+            </CardDescription>
+          </div>
           {canEdit && (
-            <button type="button" disabled={busy} onClick={fresh}>
+            <Button
+              variant="outline"
+              type="button"
+              disabled={busy}
+              onClick={fresh}
+            >
               <Plus size={17} /> Nuevo voucher
-            </button>
+            </Button>
           )}
-        </div>
-        <p>
-          Elige un formato de operador y completa los datos del viaje, la ida y
-          el regreso. Las instrucciones y contactos se cargan automáticamente.
-          También puedes usar el traslado general.
-        </p>
-        <div className="aux-actions">
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={view === "edit"}
-            onClick={() => setView("edit")}
+        </CardHeader>
+        <CardContent className="pt-0">
+          <Tabs
+            value={view}
+            onValueChange={(value) => setView(value as typeof view)}
           >
-            Crear / editar voucher
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={view === "history"}
-            onClick={() => setView("history")}
-          >
-            Traslados guardados
-          </button>
-        </div>
-      </section>
+            <TabsList aria-label="Secciones de vouchers de traslados">
+              <TabsTrigger value="edit">Crear o editar voucher</TabsTrigger>
+              <TabsTrigger value="history">Traslados guardados</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </CardContent>
+      </Card>
       {error && (
         <p className="aux-error" role="alert">
           {error}
@@ -388,32 +408,39 @@ export default function TransferPanel({
       )}
       {view === "edit" && (
         <div className={simple ? "aux-transfer-layout" : ""}>
-          <section className="aux-card">
+          <Card className="mb-5">
+            <CardContent>
             <form onSubmit={save}>
               <fieldset className="aux-form" disabled={busy || !canEdit}>
                 <label className="aux-wide">
                   Formato del voucher
-                  <select
+                  <Select
                     value={voucher.template || "general"}
-                    onChange={(e) => changeTemplate(e.target.value)}
+                    onValueChange={changeTemplate}
                   >
-                    <optgroup label="Formatos de operador">
-                      {Object.entries(transferProfiles).map(([key, p]) => (
-                        <option key={key} value={key}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <option value="general">
-                      Traslado general · otros servicios y destinos
-                    </option>
-                  </select>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectLabel>Formatos de operador</SelectLabel>
+                        {Object.entries(transferProfiles).map(([key, p]) => (
+                          <SelectItem key={key} value={key}>
+                            {p.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                      <SelectItem value="general">
+                        Traslado general · otros servicios y destinos
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </label>
                 {simple ? (
                   <>
                     <label>
                       Nombre del titular
-                      <input
+                      <Input
                         required
                         maxLength={6000}
                         value={voucher.passengers}
@@ -423,7 +450,7 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Cantidad de pasajeros
-                      <input
+                      <Input
                         required
                         type="number"
                         min={1}
@@ -437,7 +464,7 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Hotel
-                      <input
+                      <Input
                         required
                         maxLength={400}
                         value={voucher.dropoff}
@@ -447,18 +474,23 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Servicio
-                      <select
+                      <Select
                         value={voucher.service}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           update(
                             "service",
-                            e.target.value as TransferVoucher["service"],
+                            value as TransferVoucher["service"],
                           )
                         }
                       >
-                        <option value="roundtrip">Ida y regreso</option>
-                        <option value="oneway">Solo ida</option>
-                      </select>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="roundtrip">Ida y regreso</SelectItem>
+                          <SelectItem value="oneway">Solo ida</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </label>
                     {(voucher.template === "naio" ||
                       voucher.template === "decameronbaru") && (
@@ -466,7 +498,7 @@ export default function TransferPanel({
                         {voucher.template === "naio"
                           ? "Taxista asignado · nombre y contacto (opcional)"
                           : "Operador del traslado"}
-                        <input
+                        <Input
                           maxLength={400}
                           value={voucher.operator}
                           onChange={(e) => update("operator", e.target.value)}
@@ -477,7 +509,7 @@ export default function TransferPanel({
                     <h3 className="aux-wide">Datos de ida</h3>
                     <label>
                       Fecha de ida
-                      <input
+                      <Input
                         required
                         type="date"
                         value={voucher.date}
@@ -486,7 +518,7 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Hora del vuelo de ida
-                      <input
+                      <Input
                         type="time"
                         value={voucher.time}
                         onChange={(e) => update("time", e.target.value)}
@@ -494,7 +526,7 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Aerolínea de ida
-                      <input
+                      <Input
                         maxLength={180}
                         value={transferFlightDetails(voucher).airline}
                         onChange={(e) =>
@@ -505,7 +537,7 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Número de vuelo de ida
-                      <input
+                      <Input
                         maxLength={180}
                         value={transferFlightDetails(voucher).number}
                         onChange={(e) =>
@@ -519,7 +551,7 @@ export default function TransferPanel({
                         <h3 className="aux-wide">Datos de regreso</h3>
                         <label>
                           Fecha de regreso
-                          <input
+                          <Input
                             required
                             type="date"
                             min={voucher.date || undefined}
@@ -531,7 +563,7 @@ export default function TransferPanel({
                         </label>
                         <label>
                           Hora del vuelo de regreso
-                          <input
+                          <Input
                             type="time"
                             value={voucher.returnTime}
                             onChange={(e) =>
@@ -541,7 +573,7 @@ export default function TransferPanel({
                         </label>
                         <label>
                           Aerolínea de regreso
-                          <input
+                          <Input
                             maxLength={180}
                             value={transferFlightDetails(voucher, true).airline}
                             onChange={(e) =>
@@ -551,7 +583,7 @@ export default function TransferPanel({
                         </label>
                         <label>
                           Número de vuelo de regreso
-                          <input
+                          <Input
                             maxLength={180}
                             value={transferFlightDetails(voucher, true).number}
                             onChange={(e) =>
@@ -570,42 +602,52 @@ export default function TransferPanel({
                   <>
                     <label>
                       Destino
-                      <select
+                      <Select
                         value={voucher.destination}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           update(
                             "destination",
-                            e.target.value as TransferDestination,
+                            value as TransferDestination,
                           )
                         }
                       >
-                        {Object.entries(transferDestinations).map(
-                          ([key, label]) => (
-                            <option key={key} value={key}>
-                              {label}
-                            </option>
-                          ),
-                        )}
-                      </select>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(transferDestinations).map(
+                            ([key, label]) => (
+                              <SelectItem key={key} value={key}>
+                                {label}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
                     </label>
                     <label>
                       Servicio
-                      <select
+                      <Select
                         value={voucher.service}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           update(
                             "service",
-                            e.target.value as TransferVoucher["service"],
+                            value as TransferVoucher["service"],
                           )
                         }
                       >
-                        <option value="roundtrip">Ida y regreso</option>
-                        <option value="oneway">Solo ida</option>
-                      </select>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="roundtrip">Ida y regreso</SelectItem>
+                          <SelectItem value="oneway">Solo ida</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </label>
                     <label>
                       Número de reserva · será el número de voucher
-                      <input
+                      <Input
                         required
                         maxLength={400}
                         value={voucher.reservationCode}
@@ -616,7 +658,7 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Cantidad de pasajeros
-                      <input
+                      <Input
                         required
                         type="number"
                         min={1}
@@ -630,7 +672,7 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Origen · punto de recogida
-                      <input
+                      <Input
                         required
                         maxLength={400}
                         value={voucher.origin}
@@ -640,7 +682,7 @@ export default function TransferPanel({
                     </label>
                     <label>
                       Destino · hotel o punto de llegada
-                      <input
+                      <Input
                         required
                         maxLength={400}
                         value={voucher.dropoff}
@@ -651,7 +693,7 @@ export default function TransferPanel({
                     <label>
                       Fecha de{" "}
                       {voucher.service === "roundtrip" ? "ida" : "traslado"}
-                      <input
+                      <Input
                         required
                         type="date"
                         value={voucher.date}
@@ -662,7 +704,7 @@ export default function TransferPanel({
                       {voucher.sourceRequestId
                         ? "Hora del vuelo de llegada"
                         : "Hora de recogida · ida"}
-                      <input
+                      <Input
                         required
                         type="time"
                         value={voucher.time}
@@ -673,7 +715,7 @@ export default function TransferPanel({
                       <>
                         <label>
                           Fecha de regreso
-                          <input
+                          <Input
                             required
                             type="date"
                             min={voucher.date || undefined}
@@ -687,7 +729,7 @@ export default function TransferPanel({
                           {voucher.sourceRequestId
                             ? "Hora del vuelo de regreso"
                             : "Hora de recogida · regreso"}
-                          <input
+                          <Input
                             required
                             type="time"
                             value={voucher.returnTime}
@@ -705,7 +747,7 @@ export default function TransferPanel({
                     )}
                     <label className="aux-wide">
                       Datos de pasajeros · un pasajero por renglón
-                      <textarea
+                      <Textarea
                         required
                         rows={5}
                         maxLength={6000}
@@ -715,13 +757,14 @@ export default function TransferPanel({
                       />
                     </label>
                     {passengerText && (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
                         className="aux-wide"
                         onClick={() => update("passengers", passengerText)}
                       >
                         <Copy size={16} /> Usar los datos transcritos
-                      </button>
+                      </Button>
                     )}
                     <details className="aux-wide">
                       <summary>
@@ -730,7 +773,7 @@ export default function TransferPanel({
                       <div className="aux-form">
                         <label>
                           Vuelo de ida
-                          <input
+                          <Input
                             maxLength={400}
                             value={voucher.flight}
                             onChange={(e) => update("flight", e.target.value)}
@@ -740,7 +783,7 @@ export default function TransferPanel({
                         {voucher.service === "roundtrip" && (
                           <label>
                             Vuelo de regreso
-                            <input
+                            <Input
                               maxLength={400}
                               value={voucher.returnFlight}
                               onChange={(e) =>
@@ -751,7 +794,7 @@ export default function TransferPanel({
                         )}
                         <label>
                           Operador del traslado
-                          <input
+                          <Input
                             maxLength={400}
                             value={voucher.operator}
                             onChange={(e) => update("operator", e.target.value)}
@@ -759,7 +802,7 @@ export default function TransferPanel({
                         </label>
                         <label>
                           Confirmación del operador
-                          <input
+                          <Input
                             maxLength={400}
                             value={voucher.operatorReference}
                             onChange={(e) =>
@@ -769,7 +812,7 @@ export default function TransferPanel({
                         </label>
                         <label className="aux-wide">
                           Observaciones
-                          <textarea
+                          <Textarea
                             maxLength={6000}
                             rows={3}
                             value={voucher.notes}
@@ -782,20 +825,23 @@ export default function TransferPanel({
                 )}
                 <label>
                   ¿Incluye tours?
-                  <select
+                  <Select
                     value={voucher.tours ? "SI" : "NO"}
-                    onChange={(e) => {
-                      changeTours(e.target.value === "SI");
-                    }}
+                    onValueChange={(value) => changeTours(value === "SI")}
                   >
-                    <option value="NO">No</option>
-                    <option value="SI">Sí</option>
-                  </select>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NO">No</SelectItem>
+                      <SelectItem value="SI">Sí</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </label>
                 {voucher.tours && (
                   <label className="aux-wide">
                     Tours incluidos · observaciones
-                    <textarea
+                    <Textarea
                       required
                       maxLength={1200}
                       rows={3}
@@ -808,7 +854,7 @@ export default function TransferPanel({
                 {simple && (
                   <label className="aux-wide">
                     Otras observaciones · opcional
-                    <textarea
+                    <Textarea
                       maxLength={6000}
                       rows={3}
                       value={voucher.notes}
@@ -829,12 +875,13 @@ export default function TransferPanel({
                     accept="image/jpeg,image/png,.jpg,.jpeg,.png"
                     onChange={(e) => attachImages(e.currentTarget)}
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
                     onClick={() => flightImageInput.current?.click()}
                   >
                     Adjuntar imagen de los vuelos · opcional
-                  </button>
+                  </Button>
                   <p className="aux-muted">
                     Hasta 3 imágenes JPG o PNG · 5 MB por imagen. La primera
                     imagen se ubicará en la segunda hoja del voucher. Las
@@ -854,8 +901,10 @@ export default function TransferPanel({
                           alt={"Itinerario adjunto: " + image.name}
                         />
                         <figcaption>{image.name}</figcaption>
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           onClick={() =>
                             update(
                               "images",
@@ -866,7 +915,7 @@ export default function TransferPanel({
                           }
                         >
                           Quitar imagen
-                        </button>
+                        </Button>
                       </figure>
                     ))}
                     {imageFiles.map((file, index) => (
@@ -876,8 +925,10 @@ export default function TransferPanel({
                           alt={"Vista previa: " + file.name}
                         />
                         <figcaption>{file.name} · sin guardar</figcaption>
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           onClick={() => {
                             setImageFiles((files) =>
                               files.filter((_, i) => i !== index),
@@ -887,7 +938,7 @@ export default function TransferPanel({
                           }}
                         >
                           Quitar imagen
-                        </button>
+                        </Button>
                       </figure>
                     ))}
                   </div>
@@ -896,6 +947,7 @@ export default function TransferPanel({
                   <label className="aux-check aux-wide">
                     <input
                       type="checkbox"
+                      className="accent-primary"
                       required
                       checked={voucher.confirmed}
                       onChange={(e) => update("confirmed", e.target.checked)}
@@ -903,14 +955,14 @@ export default function TransferPanel({
                     Revisé pasajeros, ruta, fechas y horas de recogida.
                   </label>
                 )}
-                <button type="submit" className="aux-primary aux-wide">
+                <Button type="submit" className="aux-wide">
                   <Save size={17} />
                   {busy
                     ? "Guardando…"
                     : saved
                       ? "Guardar cambios"
                       : "Guardar y preparar PDF"}
-                </button>
+                </Button>
               </fieldset>
             </form>
             <p className="aux-muted">{voucherSupportContact}</p>
@@ -935,18 +987,19 @@ export default function TransferPanel({
                   </a>
                 )}
                 {canEdit && (
-                  <button
+                  <Button
                     type="button"
-                    className="aux-delete"
+                    variant="destructive"
                     disabled={busy}
                     onClick={() => void remove(saved)}
                   >
                     <Trash2 size={16} /> Eliminar voucher
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
-          </section>
+            </CardContent>
+          </Card>
           {simple && profile && (
             <aside
               className="aux-card aux-transfer-preview"
@@ -1036,15 +1089,16 @@ export default function TransferPanel({
         </div>
       )}
       {view === "history" && (
-        <section className="aux-card">
-          <div className="aux-section-head">
-            <h2>Traslados guardados</h2>
+        <Card className="mb-5">
+          <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+            <CardTitle className="text-lg">Traslados guardados</CardTitle>
             <span className="aux-badge">{total}</span>
-          </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
           <div className="aux-form">
             <label>
               Buscar por número de reserva
-              <input
+              <Input
                 type="search"
                 maxLength={200}
                 value={query}
@@ -1056,20 +1110,25 @@ export default function TransferPanel({
             </label>
             <label>
               Filtrar destino
-              <select
-                value={filter}
-                onChange={(e) => {
-                  setFilter(e.target.value);
+              <Select
+                value={filter || "all"}
+                onValueChange={(value) => {
+                  setFilter(value === "all" ? "" : value);
                   setPage(1);
                 }}
               >
-                <option value="">Todos los destinos</option>
-                {Object.entries(transferDestinations).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Todos los destinos" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los destinos</SelectItem>
+                  {Object.entries(transferDestinations).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
           </div>
           <div className="aux-table">
@@ -1102,13 +1161,15 @@ export default function TransferPanel({
                     <td>{v.data.passengerCount}</td>
                     <td>
                       <div className="aux-actions">
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           disabled={busy}
                           onClick={() => open(v)}
                         >
                           {canEdit ? "Abrir / editar" : "Consultar"}
-                        </button>
+                        </Button>
                         <a
                           href={
                             "/api/auxiliary-operational/transfers/" +
@@ -1119,14 +1180,15 @@ export default function TransferPanel({
                           <Download size={15} /> PDF
                         </a>
                         {canEdit && (
-                          <button
+                          <Button
                             type="button"
-                            className="aux-delete"
+                            size="sm"
+                            variant="destructive"
                             disabled={busy}
                             onClick={() => void remove(v)}
                           >
                             <Trash2 size={15} /> Eliminar
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -1136,35 +1198,65 @@ export default function TransferPanel({
             </table>
           </div>
           {!entries.length && (
-            <p className="aux-muted">No hay vouchers para este filtro.</p>
+            <div
+              className="aux-notice flex flex-wrap items-center justify-between gap-3"
+              role="status"
+            >
+              <p className="m-0">
+                {query.trim() || filter
+                  ? "No hay vouchers que coincidan con estos filtros."
+                  : "Todavía no hay traslados guardados."}
+              </p>
+              {(query.trim() || filter) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("");
+                    setPage(1);
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              )}
+            </div>
           )}
           <div className="aux-actions">
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               disabled={busy || page <= 1}
               onClick={() => setPage((v) => v - 1)}
             >
               Anterior
-            </button>
+            </Button>
             <small>
               {page} / {pages}
             </small>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               disabled={busy || page >= pages}
               onClick={() => setPage((v) => v + 1)}
             >
               Siguiente
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               disabled={busy}
               onClick={() => void load().catch((e) => setError(e.message))}
             >
               Actualizar
-            </button>
+            </Button>
           </div>
-        </section>
+          </CardContent>
+        </Card>
       )}
     </>
   );
