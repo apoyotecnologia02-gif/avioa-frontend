@@ -368,8 +368,8 @@ export default function TransferPanel({
               <Bus size={21} /> Vouchers de tours y traslados
             </CardTitle>
             <CardDescription className="mt-2">
-              Elige un formato de operador y completa los datos del viaje, la ida
-              y el regreso. Las instrucciones y contactos se cargan
+              Elige un formato de operador y completa los datos del viaje, la
+              ida y el regreso. Las instrucciones y contactos se cargan
               automáticamente. También puedes usar el traslado general.
             </CardDescription>
           </div>
@@ -410,594 +410,603 @@ export default function TransferPanel({
         <div className={simple ? "aux-transfer-layout" : ""}>
           <Card className="mb-5">
             <CardContent>
-            <form onSubmit={save}>
-              <fieldset className="aux-form" disabled={busy || !canEdit}>
-                <label className="aux-wide">
-                  Formato del voucher
-                  <Select
-                    value={voucher.template || "general"}
-                    onValueChange={changeTemplate}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectLabel>Formatos de operador</SelectLabel>
-                        {Object.entries(transferProfiles).map(([key, p]) => (
-                          <SelectItem key={key} value={key}>
-                            {p.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                      <SelectItem value="general">
-                        Traslado general · otros servicios y destinos
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </label>
-                {simple ? (
-                  <>
-                    <label>
-                      Nombre del titular
-                      <Input
-                        required
-                        maxLength={6000}
-                        value={voucher.passengers}
-                        onChange={(e) => update("passengers", e.target.value)}
-                        placeholder="Nombre y apellido del titular"
-                      />
-                    </label>
-                    <label>
-                      Cantidad de pasajeros
-                      <Input
-                        required
-                        type="number"
-                        min={1}
-                        max={600}
-                        step={1}
-                        value={voucher.passengerCount || ""}
-                        onChange={(e) =>
-                          update("passengerCount", Number(e.target.value))
-                        }
-                      />
-                    </label>
-                    <label>
-                      Hotel
-                      <Input
-                        required
-                        maxLength={400}
-                        value={voucher.dropoff}
-                        onChange={(e) => update("dropoff", e.target.value)}
-                        placeholder="Nombre del hotel"
-                      />
-                    </label>
-                    <label>
-                      Servicio
-                      <Select
-                        value={voucher.service}
-                        onValueChange={(value) =>
-                          update(
-                            "service",
-                            value as TransferVoucher["service"],
-                          )
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="roundtrip">Ida y regreso</SelectItem>
-                          <SelectItem value="oneway">Solo ida</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </label>
-                    {(voucher.template === "naio" ||
-                      voucher.template === "decameronbaru") && (
-                      <label className="aux-wide">
-                        {voucher.template === "naio"
-                          ? "Taxista asignado · nombre y contacto (opcional)"
-                          : "Operador del traslado"}
+              <form onSubmit={save}>
+                <fieldset className="aux-form" disabled={busy || !canEdit}>
+                  <label className="aux-wide">
+                    Formato del voucher
+                    <Select
+                      value={voucher.template || "general"}
+                      onValueChange={changeTemplate}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectLabel>Formatos de operador</SelectLabel>
+                          {Object.entries(transferProfiles).map(([key, p]) => (
+                            <SelectItem key={key} value={key}>
+                              {p.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                        <SelectItem value="general">
+                          Traslado general · otros servicios y destinos
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  {simple ? (
+                    <>
+                      <label>
+                        Nombre del titular
                         <Input
-                          maxLength={400}
-                          value={voucher.operator}
-                          onChange={(e) => update("operator", e.target.value)}
-                          placeholder="Nombre y teléfono del conductor"
+                          required
+                          maxLength={6000}
+                          value={voucher.passengers}
+                          onChange={(e) => update("passengers", e.target.value)}
+                          placeholder="Nombre y apellido del titular"
                         />
                       </label>
-                    )}
-                    <h3 className="aux-wide">Datos de ida</h3>
-                    <label>
-                      Fecha de ida
-                      <Input
-                        required
-                        type="date"
-                        value={voucher.date}
-                        onChange={(e) => update("date", e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Hora del vuelo de ida
-                      <Input
-                        type="time"
-                        value={voucher.time}
-                        onChange={(e) => update("time", e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Aerolínea de ida
-                      <Input
-                        maxLength={180}
-                        value={transferFlightDetails(voucher).airline}
-                        onChange={(e) =>
-                          updateFlight(false, "airline", e.target.value)
-                        }
-                        placeholder="Ej.: Avianca"
-                      />
-                    </label>
-                    <label>
-                      Número de vuelo de ida
-                      <Input
-                        maxLength={180}
-                        value={transferFlightDetails(voucher).number}
-                        onChange={(e) =>
-                          updateFlight(false, "number", e.target.value)
-                        }
-                        placeholder="Ej.: AV 123"
-                      />
-                    </label>
-                    {voucher.service === "roundtrip" && (
-                      <>
-                        <h3 className="aux-wide">Datos de regreso</h3>
-                        <label>
-                          Fecha de regreso
-                          <Input
-                            required
-                            type="date"
-                            min={voucher.date || undefined}
-                            value={voucher.returnDate}
-                            onChange={(e) =>
-                              update("returnDate", e.target.value)
-                            }
-                          />
-                        </label>
-                        <label>
-                          Hora del vuelo de regreso
-                          <Input
-                            type="time"
-                            value={voucher.returnTime}
-                            onChange={(e) =>
-                              update("returnTime", e.target.value)
-                            }
-                          />
-                        </label>
-                        <label>
-                          Aerolínea de regreso
-                          <Input
-                            maxLength={180}
-                            value={transferFlightDetails(voucher, true).airline}
-                            onChange={(e) =>
-                              updateFlight(true, "airline", e.target.value)
-                            }
-                          />
-                        </label>
-                        <label>
-                          Número de vuelo de regreso
-                          <Input
-                            maxLength={180}
-                            value={transferFlightDetails(voucher, true).number}
-                            onChange={(e) =>
-                              updateFlight(true, "number", e.target.value)
-                            }
-                          />
-                        </label>
-                        <p className="aux-muted aux-wide">
-                          Regreso: {voucher.dropoff || "Hotel"} → Aeropuerto.
-                          Confirma la hora de recogida con el operador.
-                        </p>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <label>
-                      Destino
-                      <Select
-                        value={voucher.destination}
-                        onValueChange={(value) =>
-                          update(
-                            "destination",
-                            value as TransferDestination,
-                          )
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(transferDestinations).map(
-                            ([key, label]) => (
-                              <SelectItem key={key} value={key}>
-                                {label}
-                              </SelectItem>
-                            ),
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </label>
-                    <label>
-                      Servicio
-                      <Select
-                        value={voucher.service}
-                        onValueChange={(value) =>
-                          update(
-                            "service",
-                            value as TransferVoucher["service"],
-                          )
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="roundtrip">Ida y regreso</SelectItem>
-                          <SelectItem value="oneway">Solo ida</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </label>
-                    <label>
-                      Número de reserva · será el número de voucher
-                      <Input
-                        required
-                        maxLength={400}
-                        value={voucher.reservationCode}
-                        onChange={(e) =>
-                          update("reservationCode", e.target.value)
-                        }
-                      />
-                    </label>
-                    <label>
-                      Cantidad de pasajeros
-                      <Input
-                        required
-                        type="number"
-                        min={1}
-                        max={600}
-                        step={1}
-                        value={voucher.passengerCount || ""}
-                        onChange={(e) =>
-                          update("passengerCount", Number(e.target.value))
-                        }
-                      />
-                    </label>
-                    <label>
-                      Origen · punto de recogida
-                      <Input
-                        required
-                        maxLength={400}
-                        value={voucher.origin}
-                        onChange={(e) => update("origin", e.target.value)}
-                        placeholder="Aeropuerto, hotel o dirección"
-                      />
-                    </label>
-                    <label>
-                      Destino · hotel o punto de llegada
-                      <Input
-                        required
-                        maxLength={400}
-                        value={voucher.dropoff}
-                        onChange={(e) => update("dropoff", e.target.value)}
-                        placeholder="Nombre del hotel o dirección"
-                      />
-                    </label>
-                    <label>
-                      Fecha de{" "}
-                      {voucher.service === "roundtrip" ? "ida" : "traslado"}
-                      <Input
-                        required
-                        type="date"
-                        value={voucher.date}
-                        onChange={(e) => update("date", e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      {voucher.sourceRequestId
-                        ? "Hora del vuelo de llegada"
-                        : "Hora de recogida · ida"}
-                      <Input
-                        required
-                        type="time"
-                        value={voucher.time}
-                        onChange={(e) => update("time", e.target.value)}
-                      />
-                    </label>
-                    {voucher.service === "roundtrip" && (
-                      <>
-                        <label>
-                          Fecha de regreso
-                          <Input
-                            required
-                            type="date"
-                            min={voucher.date || undefined}
-                            value={voucher.returnDate}
-                            onChange={(e) =>
-                              update("returnDate", e.target.value)
-                            }
-                          />
-                        </label>
-                        <label>
-                          {voucher.sourceRequestId
-                            ? "Hora del vuelo de regreso"
-                            : "Hora de recogida · regreso"}
-                          <Input
-                            required
-                            type="time"
-                            value={voucher.returnTime}
-                            onChange={(e) =>
-                              update("returnTime", e.target.value)
-                            }
-                          />
-                        </label>
-                        <p className="aux-muted aux-wide">
-                          Regreso:{" "}
-                          {voucher.dropoff || "Hotel / punto de llegada"} →{" "}
-                          {voucher.origin || "Punto de origen"}.
-                        </p>
-                      </>
-                    )}
-                    <label className="aux-wide">
-                      Datos de pasajeros · un pasajero por renglón
-                      <Textarea
-                        required
-                        rows={5}
-                        maxLength={6000}
-                        value={voucher.passengers}
-                        onChange={(e) => update("passengers", e.target.value)}
-                        placeholder="Nombre, apellido, documento y fecha de nacimiento"
-                      />
-                    </label>
-                    {passengerText && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="aux-wide"
-                        onClick={() => update("passengers", passengerText)}
-                      >
-                        <Copy size={16} /> Usar los datos transcritos
-                      </Button>
-                    )}
-                    <details className="aux-wide">
-                      <summary>
-                        Vuelos, operador y observaciones · opcionales
-                      </summary>
-                      <div className="aux-form">
-                        <label>
-                          Vuelo de ida
-                          <Input
-                            maxLength={400}
-                            value={voucher.flight}
-                            onChange={(e) => update("flight", e.target.value)}
-                            placeholder="Aerolínea y número de vuelo"
-                          />
-                        </label>
-                        {voucher.service === "roundtrip" && (
-                          <label>
-                            Vuelo de regreso
-                            <Input
-                              maxLength={400}
-                              value={voucher.returnFlight}
-                              onChange={(e) =>
-                                update("returnFlight", e.target.value)
-                              }
-                            />
-                          </label>
-                        )}
-                        <label>
-                          Operador del traslado
+                      <label>
+                        Cantidad de pasajeros
+                        <Input
+                          required
+                          type="number"
+                          min={1}
+                          max={600}
+                          step={1}
+                          value={voucher.passengerCount || ""}
+                          onChange={(e) =>
+                            update("passengerCount", Number(e.target.value))
+                          }
+                        />
+                      </label>
+                      <label>
+                        Hotel
+                        <Input
+                          required
+                          maxLength={400}
+                          value={voucher.dropoff}
+                          onChange={(e) => update("dropoff", e.target.value)}
+                          placeholder="Nombre del hotel"
+                        />
+                      </label>
+                      <label>
+                        Servicio
+                        <Select
+                          value={voucher.service}
+                          onValueChange={(value) =>
+                            update(
+                              "service",
+                              value as TransferVoucher["service"],
+                            )
+                          }
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="roundtrip">
+                              Ida y regreso
+                            </SelectItem>
+                            <SelectItem value="oneway">Solo ida</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </label>
+                      {(voucher.template === "naio" ||
+                        voucher.template === "decameronbaru") && (
+                        <label className="aux-wide">
+                          {voucher.template === "naio"
+                            ? "Taxista asignado · nombre y contacto (opcional)"
+                            : "Operador del traslado"}
                           <Input
                             maxLength={400}
                             value={voucher.operator}
                             onChange={(e) => update("operator", e.target.value)}
+                            placeholder="Nombre y teléfono del conductor"
                           />
                         </label>
-                        <label>
-                          Confirmación del operador
-                          <Input
-                            maxLength={400}
-                            value={voucher.operatorReference}
-                            onChange={(e) =>
-                              update("operatorReference", e.target.value)
-                            }
-                          />
-                        </label>
-                        <label className="aux-wide">
-                          Observaciones
-                          <Textarea
-                            maxLength={6000}
-                            rows={3}
-                            value={voucher.notes}
-                            onChange={(e) => update("notes", e.target.value)}
-                          />
-                        </label>
-                      </div>
-                    </details>
-                  </>
-                )}
-                <label>
-                  ¿Incluye tours?
-                  <Select
-                    value={voucher.tours ? "SI" : "NO"}
-                    onValueChange={(value) => changeTours(value === "SI")}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="NO">No</SelectItem>
-                      <SelectItem value="SI">Sí</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </label>
-                {voucher.tours && (
-                  <label className="aux-wide">
-                    Tours incluidos · observaciones
-                    <Textarea
-                      required
-                      maxLength={1200}
-                      rows={3}
-                      value={voucher.tourNotes || ""}
-                      onChange={(e) => update("tourNotes", e.target.value)}
-                      placeholder="Ej.: Playa Blanca con almuerzo"
-                    />
-                  </label>
-                )}
-                {simple && (
-                  <label className="aux-wide">
-                    Otras observaciones · opcional
-                    <Textarea
-                      maxLength={6000}
-                      rows={3}
-                      value={voucher.notes}
-                      onChange={(e) => update("notes", e.target.value)}
-                    />
-                  </label>
-                )}
-                <section
-                  className="aux-wide aux-voucher-images"
-                  aria-label="Imágenes del itinerario"
-                >
-                  <input
-                    ref={flightImageInput}
-                    type="file"
-                    hidden
-                    aria-label="Imagen de los vuelos"
-                    multiple
-                    accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-                    onChange={(e) => attachImages(e.currentTarget)}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => flightImageInput.current?.click()}
-                  >
-                    Adjuntar imagen de los vuelos · opcional
-                  </Button>
-                  <p className="aux-muted">
-                    Hasta 3 imágenes JPG o PNG · 5 MB por imagen. La primera
-                    imagen se ubicará en la segunda hoja del voucher. Las
-                    imágenes adicionales se conservan en páginas siguientes,
-                    completas y sin recortes.
-                  </p>
-                  <div className="aux-voucher-image-grid">
-                    {(voucher.images || []).map((image) => (
-                      <figure key={image.id}>
-                        <img
-                          src={
-                            "/api/auxiliary-operational/transfers/" +
-                            saved?.id +
-                            "/image?imageId=" +
-                            encodeURIComponent(image.id)
-                          }
-                          alt={"Itinerario adjunto: " + image.name}
+                      )}
+                      <h3 className="aux-wide">Datos de ida</h3>
+                      <label>
+                        Fecha de ida
+                        <Input
+                          required
+                          type="date"
+                          value={voucher.date}
+                          onChange={(e) => update("date", e.target.value)}
                         />
-                        <figcaption>{image.name}</figcaption>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            update(
-                              "images",
-                              voucher.images?.filter(
-                                (item) => item.id !== image.id,
+                      </label>
+                      <label>
+                        Hora del vuelo de ida
+                        <Input
+                          type="time"
+                          value={voucher.time}
+                          onChange={(e) => update("time", e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        Aerolínea de ida
+                        <Input
+                          maxLength={180}
+                          value={transferFlightDetails(voucher).airline}
+                          onChange={(e) =>
+                            updateFlight(false, "airline", e.target.value)
+                          }
+                          placeholder="Ej.: Avianca"
+                        />
+                      </label>
+                      <label>
+                        Número de vuelo de ida
+                        <Input
+                          maxLength={180}
+                          value={transferFlightDetails(voucher).number}
+                          onChange={(e) =>
+                            updateFlight(false, "number", e.target.value)
+                          }
+                          placeholder="Ej.: AV 123"
+                        />
+                      </label>
+                      {voucher.service === "roundtrip" && (
+                        <>
+                          <h3 className="aux-wide">Datos de regreso</h3>
+                          <label>
+                            Fecha de regreso
+                            <Input
+                              required
+                              type="date"
+                              min={voucher.date || undefined}
+                              value={voucher.returnDate}
+                              onChange={(e) =>
+                                update("returnDate", e.target.value)
+                              }
+                            />
+                          </label>
+                          <label>
+                            Hora del vuelo de regreso
+                            <Input
+                              type="time"
+                              value={voucher.returnTime}
+                              onChange={(e) =>
+                                update("returnTime", e.target.value)
+                              }
+                            />
+                          </label>
+                          <label>
+                            Aerolínea de regreso
+                            <Input
+                              maxLength={180}
+                              value={
+                                transferFlightDetails(voucher, true).airline
+                              }
+                              onChange={(e) =>
+                                updateFlight(true, "airline", e.target.value)
+                              }
+                            />
+                          </label>
+                          <label>
+                            Número de vuelo de regreso
+                            <Input
+                              maxLength={180}
+                              value={
+                                transferFlightDetails(voucher, true).number
+                              }
+                              onChange={(e) =>
+                                updateFlight(true, "number", e.target.value)
+                              }
+                            />
+                          </label>
+                          <p className="aux-muted aux-wide">
+                            Regreso: {voucher.dropoff || "Hotel"} → Aeropuerto.
+                            Confirma la hora de recogida con el operador.
+                          </p>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <label>
+                        Destino
+                        <Select
+                          value={voucher.destination}
+                          onValueChange={(value) =>
+                            update("destination", value as TransferDestination)
+                          }
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(transferDestinations).map(
+                              ([key, label]) => (
+                                <SelectItem key={key} value={key}>
+                                  {label}
+                                </SelectItem>
                               ),
+                            )}
+                          </SelectContent>
+                        </Select>
+                      </label>
+                      <label>
+                        Servicio
+                        <Select
+                          value={voucher.service}
+                          onValueChange={(value) =>
+                            update(
+                              "service",
+                              value as TransferVoucher["service"],
                             )
                           }
                         >
-                          Quitar imagen
-                        </Button>
-                      </figure>
-                    ))}
-                    {imageFiles.map((file, index) => (
-                      <figure key={index}>
-                        <img
-                          src={imagePreviews[index]}
-                          alt={"Vista previa: " + file.name}
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="roundtrip">
+                              Ida y regreso
+                            </SelectItem>
+                            <SelectItem value="oneway">Solo ida</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </label>
+                      <label>
+                        Número de reserva · será el número de voucher
+                        <Input
+                          required
+                          maxLength={400}
+                          value={voucher.reservationCode}
+                          onChange={(e) =>
+                            update("reservationCode", e.target.value)
+                          }
                         />
-                        <figcaption>{file.name} · sin guardar</figcaption>
+                      </label>
+                      <label>
+                        Cantidad de pasajeros
+                        <Input
+                          required
+                          type="number"
+                          min={1}
+                          max={600}
+                          step={1}
+                          value={voucher.passengerCount || ""}
+                          onChange={(e) =>
+                            update("passengerCount", Number(e.target.value))
+                          }
+                        />
+                      </label>
+                      <label>
+                        Origen · punto de recogida
+                        <Input
+                          required
+                          maxLength={400}
+                          value={voucher.origin}
+                          onChange={(e) => update("origin", e.target.value)}
+                          placeholder="Aeropuerto, hotel o dirección"
+                        />
+                      </label>
+                      <label>
+                        Destino · hotel o punto de llegada
+                        <Input
+                          required
+                          maxLength={400}
+                          value={voucher.dropoff}
+                          onChange={(e) => update("dropoff", e.target.value)}
+                          placeholder="Nombre del hotel o dirección"
+                        />
+                      </label>
+                      <label>
+                        Fecha de{" "}
+                        {voucher.service === "roundtrip" ? "ida" : "traslado"}
+                        <Input
+                          required
+                          type="date"
+                          value={voucher.date}
+                          onChange={(e) => update("date", e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        {voucher.sourceRequestId
+                          ? "Hora del vuelo de llegada"
+                          : "Hora de recogida · ida"}
+                        <Input
+                          required
+                          type="time"
+                          value={voucher.time}
+                          onChange={(e) => update("time", e.target.value)}
+                        />
+                      </label>
+                      {voucher.service === "roundtrip" && (
+                        <>
+                          <label>
+                            Fecha de regreso
+                            <Input
+                              required
+                              type="date"
+                              min={voucher.date || undefined}
+                              value={voucher.returnDate}
+                              onChange={(e) =>
+                                update("returnDate", e.target.value)
+                              }
+                            />
+                          </label>
+                          <label>
+                            {voucher.sourceRequestId
+                              ? "Hora del vuelo de regreso"
+                              : "Hora de recogida · regreso"}
+                            <Input
+                              required
+                              type="time"
+                              value={voucher.returnTime}
+                              onChange={(e) =>
+                                update("returnTime", e.target.value)
+                              }
+                            />
+                          </label>
+                          <p className="aux-muted aux-wide">
+                            Regreso:{" "}
+                            {voucher.dropoff || "Hotel / punto de llegada"} →{" "}
+                            {voucher.origin || "Punto de origen"}.
+                          </p>
+                        </>
+                      )}
+                      <label className="aux-wide">
+                        Datos de pasajeros · un pasajero por renglón
+                        <Textarea
+                          required
+                          rows={5}
+                          maxLength={6000}
+                          value={voucher.passengers}
+                          onChange={(e) => update("passengers", e.target.value)}
+                          placeholder="Nombre, apellido, documento y fecha de nacimiento"
+                        />
+                      </label>
+                      {passengerText && (
                         <Button
                           type="button"
-                          size="sm"
                           variant="outline"
-                          onClick={() => {
-                            setImageFiles((files) =>
-                              files.filter((_, i) => i !== index),
-                            );
-                            operation.current = null;
-                            setVoucher((v) => ({ ...v, confirmed: false }));
-                          }}
+                          className="aux-wide"
+                          onClick={() => update("passengers", passengerText)}
                         >
-                          Quitar imagen
+                          <Copy size={16} /> Usar los datos transcritos
                         </Button>
-                      </figure>
-                    ))}
-                  </div>
-                </section>
-                {!simple && (
-                  <label className="aux-check aux-wide">
-                    <input
-                      type="checkbox"
-                      className="accent-primary"
-                      required
-                      checked={voucher.confirmed}
-                      onChange={(e) => update("confirmed", e.target.checked)}
-                    />{" "}
-                    Revisé pasajeros, ruta, fechas y horas de recogida.
+                      )}
+                      <details className="aux-wide">
+                        <summary>
+                          Vuelos, operador y observaciones · opcionales
+                        </summary>
+                        <div className="aux-form">
+                          <label>
+                            Vuelo de ida
+                            <Input
+                              maxLength={400}
+                              value={voucher.flight}
+                              onChange={(e) => update("flight", e.target.value)}
+                              placeholder="Aerolínea y número de vuelo"
+                            />
+                          </label>
+                          {voucher.service === "roundtrip" && (
+                            <label>
+                              Vuelo de regreso
+                              <Input
+                                maxLength={400}
+                                value={voucher.returnFlight}
+                                onChange={(e) =>
+                                  update("returnFlight", e.target.value)
+                                }
+                              />
+                            </label>
+                          )}
+                          <label>
+                            Operador del traslado
+                            <Input
+                              maxLength={400}
+                              value={voucher.operator}
+                              onChange={(e) =>
+                                update("operator", e.target.value)
+                              }
+                            />
+                          </label>
+                          <label>
+                            Confirmación del operador
+                            <Input
+                              maxLength={400}
+                              value={voucher.operatorReference}
+                              onChange={(e) =>
+                                update("operatorReference", e.target.value)
+                              }
+                            />
+                          </label>
+                          <label className="aux-wide">
+                            Observaciones
+                            <Textarea
+                              maxLength={6000}
+                              rows={3}
+                              value={voucher.notes}
+                              onChange={(e) => update("notes", e.target.value)}
+                            />
+                          </label>
+                        </div>
+                      </details>
+                    </>
+                  )}
+                  <label>
+                    ¿Incluye tours?
+                    <Select
+                      value={voucher.tours ? "SI" : "NO"}
+                      onValueChange={(value) => changeTours(value === "SI")}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="NO">No</SelectItem>
+                        <SelectItem value="SI">Sí</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </label>
-                )}
-                <Button type="submit" className="aux-wide">
-                  <Save size={17} />
-                  {busy
-                    ? "Guardando…"
-                    : saved
-                      ? "Guardar cambios"
-                      : "Guardar y preparar PDF"}
-                </Button>
-              </fieldset>
-            </form>
-            <p className="aux-muted">{voucherSupportContact}</p>
-            {saved && (
-              <div className="aux-download">
-                <span>
-                  Voucher {saved.data.reservationCode} ·{" "}
-                  {dirty ? "Cambios sin guardar" : `Versión ${saved.revision}`}
-                </span>
-                {dirty ? (
-                  <p>Guarda los cambios para descargar el PDF actualizado.</p>
-                ) : (
-                  <a
-                    className="aux-download-button"
-                    href={
-                      "/api/auxiliary-operational/transfers/" +
-                      saved.id +
-                      "/pdf"
-                    }
+                  {voucher.tours && (
+                    <label className="aux-wide">
+                      Tours incluidos · observaciones
+                      <Textarea
+                        required
+                        maxLength={1200}
+                        rows={3}
+                        value={voucher.tourNotes || ""}
+                        onChange={(e) => update("tourNotes", e.target.value)}
+                        placeholder="Ej.: Playa Blanca con almuerzo"
+                      />
+                    </label>
+                  )}
+                  {simple && (
+                    <label className="aux-wide">
+                      Otras observaciones · opcional
+                      <Textarea
+                        maxLength={6000}
+                        rows={3}
+                        value={voucher.notes}
+                        onChange={(e) => update("notes", e.target.value)}
+                      />
+                    </label>
+                  )}
+                  <section
+                    className="aux-wide aux-voucher-images"
+                    aria-label="Imágenes del itinerario"
                   >
-                    <Download size={18} /> Descargar voucher en PDF
-                  </a>
-                )}
-                {canEdit && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() => void remove(saved)}
-                  >
-                    <Trash2 size={16} /> Eliminar voucher
+                    <input
+                      ref={flightImageInput}
+                      type="file"
+                      hidden
+                      aria-label="Imagen de los vuelos"
+                      multiple
+                      accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                      onChange={(e) => attachImages(e.currentTarget)}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => flightImageInput.current?.click()}
+                    >
+                      Adjuntar imagen de los vuelos · opcional
+                    </Button>
+                    <p className="aux-muted">
+                      Hasta 3 imágenes JPG o PNG · 5 MB por imagen. La primera
+                      imagen se ubicará en la segunda hoja del voucher. Las
+                      imágenes adicionales se conservan en páginas siguientes,
+                      completas y sin recortes.
+                    </p>
+                    <div className="aux-voucher-image-grid">
+                      {(voucher.images || []).map((image) => (
+                        <figure key={image.id}>
+                          <img
+                            src={
+                              "/api/auxiliary-operational/transfers/" +
+                              saved?.id +
+                              "/image?imageId=" +
+                              encodeURIComponent(image.id)
+                            }
+                            alt={"Itinerario adjunto: " + image.name}
+                          />
+                          <figcaption>{image.name}</figcaption>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              update(
+                                "images",
+                                voucher.images?.filter(
+                                  (item) => item.id !== image.id,
+                                ),
+                              )
+                            }
+                          >
+                            Quitar imagen
+                          </Button>
+                        </figure>
+                      ))}
+                      {imageFiles.map((file, index) => (
+                        <figure key={index}>
+                          <img
+                            src={imagePreviews[index]}
+                            alt={"Vista previa: " + file.name}
+                          />
+                          <figcaption>{file.name} · sin guardar</figcaption>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setImageFiles((files) =>
+                                files.filter((_, i) => i !== index),
+                              );
+                              operation.current = null;
+                              setVoucher((v) => ({ ...v, confirmed: false }));
+                            }}
+                          >
+                            Quitar imagen
+                          </Button>
+                        </figure>
+                      ))}
+                    </div>
+                  </section>
+                  {!simple && (
+                    <label className="aux-check aux-wide">
+                      <input
+                        type="checkbox"
+                        className="accent-primary"
+                        required
+                        checked={voucher.confirmed}
+                        onChange={(e) => update("confirmed", e.target.checked)}
+                      />{" "}
+                      Revisé pasajeros, ruta, fechas y horas de recogida.
+                    </label>
+                  )}
+                  <Button type="submit" className="aux-wide">
+                    <Save size={17} />
+                    {busy
+                      ? "Guardando…"
+                      : saved
+                        ? "Guardar cambios"
+                        : "Guardar y preparar PDF"}
                   </Button>
-                )}
-              </div>
-            )}
+                </fieldset>
+              </form>
+              <p className="aux-muted">{voucherSupportContact}</p>
+              {saved && (
+                <div className="aux-download">
+                  <span>
+                    Voucher {saved.data.reservationCode} ·{" "}
+                    {dirty
+                      ? "Cambios sin guardar"
+                      : `Versión ${saved.revision}`}
+                  </span>
+                  {dirty ? (
+                    <p>Guarda los cambios para descargar el PDF actualizado.</p>
+                  ) : (
+                    <a
+                      className="aux-download-button"
+                      href={
+                        "/api/auxiliary-operational/transfers/" +
+                        saved.id +
+                        "/pdf"
+                      }
+                    >
+                      <Download size={18} /> Descargar voucher en PDF
+                    </a>
+                  )}
+                  {canEdit && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() => void remove(saved)}
+                    >
+                      <Trash2 size={16} /> Eliminar voucher
+                    </Button>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
           {simple && profile && (
@@ -1095,166 +1104,170 @@ export default function TransferPanel({
             <span className="aux-badge">{total}</span>
           </CardHeader>
           <CardContent className="space-y-4">
-          <div className="aux-form">
-            <label>
-              Buscar por número de reserva
-              <Input
-                type="search"
-                maxLength={200}
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <label>
-              Filtrar destino
-              <Select
-                value={filter || "all"}
-                onValueChange={(value) => {
-                  setFilter(value === "all" ? "" : value);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Todos los destinos" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los destinos</SelectItem>
-                  {Object.entries(transferDestinations).map(([key, label]) => (
-                    <SelectItem key={key} value={key}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-          </div>
-          <div className="aux-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Voucher / destino</th>
-                  <th>Servicio y fechas</th>
-                  <th>Pasajeros</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((v) => (
-                  <tr key={v.id}>
-                    <td>
-                      <strong>{v.data.reservationCode}</strong>
-                      <small>{transferDestinations[v.data.destination]}</small>
-                    </td>
-                    <td>
-                      {transferVoucherServiceTitle(v.data)}
-                      <small>
-                        {date(v.data.date)}
-                        {v.data.time ? " · " + v.data.time : ""}
-                        {v.data.service === "roundtrip"
-                          ? ` / ${date(v.data.returnDate)} · ${v.data.returnTime}`
-                          : ""}
-                      </small>
-                    </td>
-                    <td>{v.data.passengerCount}</td>
-                    <td>
-                      <div className="aux-actions">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={busy}
-                          onClick={() => open(v)}
-                        >
-                          {canEdit ? "Abrir / editar" : "Consultar"}
-                        </Button>
-                        <a
-                          href={
-                            "/api/auxiliary-operational/transfers/" +
-                            v.id +
-                            "/pdf"
-                          }
-                        >
-                          <Download size={15} /> PDF
-                        </a>
-                        {canEdit && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="destructive"
-                            disabled={busy}
-                            onClick={() => void remove(v)}
-                          >
-                            <Trash2 size={15} /> Eliminar
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!entries.length && (
-            <div
-              className="aux-notice flex flex-wrap items-center justify-between gap-3"
-              role="status"
-            >
-              <p className="m-0">
-                {query.trim() || filter
-                  ? "No hay vouchers que coincidan con estos filtros."
-                  : "Todavía no hay traslados guardados."}
-              </p>
-              {(query.trim() || filter) && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setQuery("");
-                    setFilter("");
+            <div className="aux-form">
+              <label>
+                Buscar por número de reserva
+                <Input
+                  type="search"
+                  maxLength={200}
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              <label>
+                Filtrar destino
+                <Select
+                  value={filter || "all"}
+                  onValueChange={(value) => {
+                    setFilter(value === "all" ? "" : value);
                     setPage(1);
                   }}
                 >
-                  Limpiar filtros
-                </Button>
-              )}
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Todos los destinos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos los destinos</SelectItem>
+                    {Object.entries(transferDestinations).map(
+                      ([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </label>
             </div>
-          )}
-          <div className="aux-actions">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy || page <= 1}
-              onClick={() => setPage((v) => v - 1)}
-            >
-              Anterior
-            </Button>
-            <small>
-              {page} / {pages}
-            </small>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy || page >= pages}
-              onClick={() => setPage((v) => v + 1)}
-            >
-              Siguiente
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void load().catch((e) => setError(e.message))}
-            >
-              Actualizar
-            </Button>
-          </div>
+            <div className="aux-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Voucher / destino</th>
+                    <th>Servicio y fechas</th>
+                    <th>Pasajeros</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entries.map((v) => (
+                    <tr key={v.id}>
+                      <td>
+                        <strong>{v.data.reservationCode}</strong>
+                        <small>
+                          {transferDestinations[v.data.destination]}
+                        </small>
+                      </td>
+                      <td>
+                        {transferVoucherServiceTitle(v.data)}
+                        <small>
+                          {date(v.data.date)}
+                          {v.data.time ? " · " + v.data.time : ""}
+                          {v.data.service === "roundtrip"
+                            ? ` / ${date(v.data.returnDate)} · ${v.data.returnTime}`
+                            : ""}
+                        </small>
+                      </td>
+                      <td>{v.data.passengerCount}</td>
+                      <td>
+                        <div className="aux-actions">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => open(v)}
+                          >
+                            {canEdit ? "Abrir / editar" : "Consultar"}
+                          </Button>
+                          <a
+                            href={
+                              "/api/auxiliary-operational/transfers/" +
+                              v.id +
+                              "/pdf"
+                            }
+                          >
+                            <Download size={15} /> PDF
+                          </a>
+                          {canEdit && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              disabled={busy}
+                              onClick={() => void remove(v)}
+                            >
+                              <Trash2 size={15} /> Eliminar
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!entries.length && (
+              <div
+                className="aux-notice flex flex-wrap items-center justify-between gap-3"
+                role="status"
+              >
+                <p className="m-0">
+                  {query.trim() || filter
+                    ? "No hay vouchers que coincidan con estos filtros."
+                    : "Todavía no hay traslados guardados."}
+                </p>
+                {(query.trim() || filter) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setQuery("");
+                      setFilter("");
+                      setPage(1);
+                    }}
+                  >
+                    Limpiar filtros
+                  </Button>
+                )}
+              </div>
+            )}
+            <div className="aux-actions">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || page <= 1}
+                onClick={() => setPage((v) => v - 1)}
+              >
+                Anterior
+              </Button>
+              <small>
+                {page} / {pages}
+              </small>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || page >= pages}
+                onClick={() => setPage((v) => v + 1)}
+              >
+                Siguiente
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void load().catch((e) => setError(e.message))}
+              >
+                Actualizar
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}

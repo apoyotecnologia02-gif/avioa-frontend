@@ -48,11 +48,7 @@ export default function TransferRequestToursEditor({
         <div className="tr-fields">
           <label>
             ¿Incluye tours?
-            <Select
-              required
-              value={tours}
-              onValueChange={setTours}
-            >
+            <Select required value={tours} onValueChange={setTours}>
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>

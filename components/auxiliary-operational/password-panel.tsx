@@ -62,8 +62,7 @@ export default function AuxiliaryPasswords({ canEdit }: { canEdit: boolean }) {
     api<{ entries: Entry[] }>("", undefined, c.signal)
       .then((d) => setEntries(d.entries))
       .catch((e) => {
-        if (!c.signal.aborted && !isRequestCanceled(e))
-          setError(e.message);
+        if (!c.signal.aborted && !isRequestCanceled(e)) setError(e.message);
       })
       .finally(() => {
         if (!c.signal.aborted) setLoading(false);

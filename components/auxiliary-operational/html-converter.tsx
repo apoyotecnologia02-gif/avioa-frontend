@@ -57,11 +57,7 @@ export default function HtmlConverter({
         </div>
       </div>
       <div className="aux-actions">
-        <Button
-          type="button"
-          disabled={!html}
-          onClick={() => void copy()}
-        >
+        <Button type="button" disabled={!html} onClick={() => void copy()}>
           <Copy size={16} /> Copiar HTML generado
         </Button>
         <Button
