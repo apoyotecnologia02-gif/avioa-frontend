@@ -460,200 +460,203 @@ export default function AuxiliaryDashboard({
             <ScanText size={21} /> Transcribir pasajeros
           </CardTitle>
           <CardDescription>
-            Adjunta fotos o PDF de cédulas y pasaportes. Puedes incluir el frente
-            y el reverso en archivos separados: se leen juntos para reunir los
-            datos del mismo documento. Los documentos de otras personas se
-            muestran por separado, con un pasajero por renglón. Si no se puede
-            confirmar una coincidencia, verás una advertencia para revisarla. En
-            pasaportes se mostrará una alerta si quedan menos de 12 meses de
-            vigencia desde hoy.
+            Adjunta fotos o PDF de cédulas y pasaportes. Puedes incluir el
+            frente y el reverso en archivos separados: se leen juntos para
+            reunir los datos del mismo documento. Los documentos de otras
+            personas se muestran por separado, con un pasajero por renglón. Si
+            no se puede confirmar una coincidencia, verás una advertencia para
+            revisarla. En pasaportes se mostrará una alerta si quedan menos de
+            12 meses de vigencia desde hoy.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={upload}>
-          <fieldset disabled={!canEdit || !!busy} className="aux-form">
-            <label className="aux-wide">
-              Fotos de documentos
-              <input
-                type="file"
-                className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-2 file:text-foreground dark:file:bg-muted"
-                ref={fileInput}
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                multiple
-                required
-                onChange={(e) => {
-                  setFiles(Array.from(e.target.files || []));
-                  uploadIds.current = [];
-                }}
-              />
-            </label>
-            <small className="aux-wide">
-              Hasta 10 archivos · máximo 8 MB por archivo y 16 MB en total.{" "}
-              {files.length
-                ? `${files.length} archivo(s) seleccionado(s).`
-                : ""}
-            </small>
-            <Button
-              type="submit"
-              className="aux-wide"
-              disabled={!files.length || !meta?.aiEnabled}
-            >
-              <ScanText size={18} />
-              {busy === "upload"
-                ? uploadProgress || "Transcribiendo…"
-                : "Transcribir"}
-            </Button>
-          </fieldset>
+            <fieldset disabled={!canEdit || !!busy} className="aux-form">
+              <label className="aux-wide">
+                Fotos de documentos
+                <input
+                  type="file"
+                  className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-2 file:text-foreground dark:file:bg-muted"
+                  ref={fileInput}
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  multiple
+                  required
+                  onChange={(e) => {
+                    setFiles(Array.from(e.target.files || []));
+                    uploadIds.current = [];
+                  }}
+                />
+              </label>
+              <small className="aux-wide">
+                Hasta 10 archivos · máximo 8 MB por archivo y 16 MB en total.{" "}
+                {files.length
+                  ? `${files.length} archivo(s) seleccionado(s).`
+                  : ""}
+              </small>
+              <Button
+                type="submit"
+                className="aux-wide"
+                disabled={!files.length || !meta?.aiEnabled}
+              >
+                <ScanText size={18} />
+                {busy === "upload"
+                  ? uploadProgress || "Transcribiendo…"
+                  : "Transcribir"}
+              </Button>
+            </fieldset>
           </form>
           <div aria-live="polite">
-          {readDocuments.flatMap((doc) =>
-            documentPassengers(doc).map((passenger, index) => {
-              const alert = passportAlert(passenger.passport);
-              return (
-                <div key={doc.id + ":" + index} className="aux-notice">
-                  <strong>
-                    Pasajero {index + 1} ·{" "}
-                    {[passenger.fields.names, passenger.fields.surnames]
-                      .filter(Boolean)
-                      .join(" ") || "Datos incompletos"}
-                  </strong>
-                  <p>
-                    Archivos:{" "}
-                    {passenger.sources
-                      .map(
-                        (n) =>
-                          doc.attachments[n - 1]?.fileName || "Archivo " + n,
-                      )
-                      .join(" · ")}
-                  </p>
-                  {passenger.sources.length > 1 && passenger.groupingReason && (
-                    <p>{passenger.groupingReason}</p>
-                  )}
-                  {passenger.warnings.map((warning, i) => (
-                    <p key={i}>{warning}</p>
-                  ))}
-                  {alert && (
-                    <div
-                      className={"aux-passport-alert " + alert.level}
-                      role="alert"
-                    >
-                      {alert.message}
-                    </div>
-                  )}
-                </div>
-              );
-            }),
-          )}
-          </div>
-          <label>
-          Datos de pasajeros
-          <Textarea
-            rows={7}
-            value={emailText}
-            wrap="off"
-            disabled={!!busy}
-            onChange={(e) => setEmailText(e.target.value)}
-            placeholder="Nombre Apellido · Documento: 123456789 · Nacimiento: 15/05/1990"
-          />
-          </label>
-          <div className="aux-actions">
-          <Button
-            type="button"
-            disabled={!!busy || !emailText.trim()}
-            onClick={() => void copyPassengers()}
-          >
-            <Copy size={16} /> Copiar texto
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!!busy || (!emailText && !files.length)}
-            onClick={() => {
-              setEmailText("");
-              setReadDocuments([]);
-              setFiles([]);
-              uploadIds.current = [];
-              if (fileInput.current) fileInput.current.value = "";
-              setError("");
-              setNotice("");
-            }}
-          >
-            Limpiar texto
-          </Button>
-          </div>
-          <details className="aux-storage">
-          <summary>Fotos y documentos guardados · {docTotal}</summary>
-          <p className="aux-muted">
-            Elimina los archivos que ya no necesitas para liberar espacio. El
-            texto de arriba y los vouchers se conservan.
-          </p>
-          <div className="aux-record-list">
-            {documents.map((doc) => (
-              <div className="aux-storage-row" key={doc.id}>
-                <div>
-                  <strong>
-                    {doc.attachments.map((f) => f.fileName).join(" · ") ||
-                      "Documento"}
-                  </strong>
-                  <small>{passportAlert(doc.passport)?.message}</small>
-                  <small>
-                    {when(doc.createdAt)} ·{" "}
-                    {(
-                      doc.attachments.reduce((n, f) => n + f.size, 0) /
-                      1024 /
-                      1024
-                    ).toFixed(2)}{" "}
-                    MB
-                  </small>
-                </div>
-                {canEdit && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={!!busy}
-                    onClick={() => void removeDocument(doc)}
-                  >
-                    <Trash2 size={16} /> Eliminar
-                  </Button>
-                )}
-              </div>
-            ))}
-            {!documents.length && (
-              <p className="aux-muted">No hay documentos guardados.</p>
+            {readDocuments.flatMap((doc) =>
+              documentPassengers(doc).map((passenger, index) => {
+                const alert = passportAlert(passenger.passport);
+                return (
+                  <div key={doc.id + ":" + index} className="aux-notice">
+                    <strong>
+                      Pasajero {index + 1} ·{" "}
+                      {[passenger.fields.names, passenger.fields.surnames]
+                        .filter(Boolean)
+                        .join(" ") || "Datos incompletos"}
+                    </strong>
+                    <p>
+                      Archivos:{" "}
+                      {passenger.sources
+                        .map(
+                          (n) =>
+                            doc.attachments[n - 1]?.fileName || "Archivo " + n,
+                        )
+                        .join(" · ")}
+                    </p>
+                    {passenger.sources.length > 1 &&
+                      passenger.groupingReason && (
+                        <p>{passenger.groupingReason}</p>
+                      )}
+                    {passenger.warnings.map((warning, i) => (
+                      <p key={i}>{warning}</p>
+                    ))}
+                    {alert && (
+                      <div
+                        className={"aux-passport-alert " + alert.level}
+                        role="alert"
+                      >
+                        {alert.message}
+                      </div>
+                    )}
+                  </div>
+                );
+              }),
             )}
           </div>
+          <label>
+            Datos de pasajeros
+            <Textarea
+              rows={7}
+              value={emailText}
+              wrap="off"
+              disabled={!!busy}
+              onChange={(e) => setEmailText(e.target.value)}
+              placeholder="Nombre Apellido · Documento: 123456789 · Nacimiento: 15/05/1990"
+            />
+          </label>
           <div className="aux-actions">
             <Button
               type="button"
-              size="sm"
-              variant="outline"
-              disabled={!!busy || docPage <= 1}
-              onClick={() => setDocPage((v) => v - 1)}
+              disabled={!!busy || !emailText.trim()}
+              onClick={() => void copyPassengers()}
             >
-              Anterior
-            </Button>
-            <small>
-              {docPage} / {docPages}
-            </small>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!!busy || docPage >= docPages}
-              onClick={() => setDocPage((v) => v + 1)}
-            >
-              Siguiente
+              <Copy size={16} /> Copiar texto
             </Button>
             <Button
               type="button"
-              size="sm"
               variant="outline"
-              disabled={!!busy}
-              onClick={() => void loadDocs().catch((e) => setError(e.message))}
+              disabled={!!busy || (!emailText && !files.length)}
+              onClick={() => {
+                setEmailText("");
+                setReadDocuments([]);
+                setFiles([]);
+                uploadIds.current = [];
+                if (fileInput.current) fileInput.current.value = "";
+                setError("");
+                setNotice("");
+              }}
             >
-              Actualizar
+              Limpiar texto
             </Button>
           </div>
+          <details className="aux-storage">
+            <summary>Fotos y documentos guardados · {docTotal}</summary>
+            <p className="aux-muted">
+              Elimina los archivos que ya no necesitas para liberar espacio. El
+              texto de arriba y los vouchers se conservan.
+            </p>
+            <div className="aux-record-list">
+              {documents.map((doc) => (
+                <div className="aux-storage-row" key={doc.id}>
+                  <div>
+                    <strong>
+                      {doc.attachments.map((f) => f.fileName).join(" · ") ||
+                        "Documento"}
+                    </strong>
+                    <small>{passportAlert(doc.passport)?.message}</small>
+                    <small>
+                      {when(doc.createdAt)} ·{" "}
+                      {(
+                        doc.attachments.reduce((n, f) => n + f.size, 0) /
+                        1024 /
+                        1024
+                      ).toFixed(2)}{" "}
+                      MB
+                    </small>
+                  </div>
+                  {canEdit && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={!!busy}
+                      onClick={() => void removeDocument(doc)}
+                    >
+                      <Trash2 size={16} /> Eliminar
+                    </Button>
+                  )}
+                </div>
+              ))}
+              {!documents.length && (
+                <p className="aux-muted">No hay documentos guardados.</p>
+              )}
+            </div>
+            <div className="aux-actions">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!!busy || docPage <= 1}
+                onClick={() => setDocPage((v) => v - 1)}
+              >
+                Anterior
+              </Button>
+              <small>
+                {docPage} / {docPages}
+              </small>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!!busy || docPage >= docPages}
+                onClick={() => setDocPage((v) => v + 1)}
+              >
+                Siguiente
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!!busy}
+                onClick={() =>
+                  void loadDocs().catch((e) => setError(e.message))
+                }
+              >
+                Actualizar
+              </Button>
+            </div>
           </details>
         </CardContent>
       </Card>
@@ -694,7 +697,9 @@ export default function AuxiliaryDashboard({
         }
       >
         <section className="mb-6 flex flex-col gap-2 border-b border-border pb-5">
-          <p className="m-0 text-sm font-medium text-muted-foreground">Apoyo al equipo comercial</p>
+          <p className="m-0 text-sm font-medium text-muted-foreground">
+            Apoyo al equipo comercial
+          </p>
           <h1 className="m-0 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Auxiliares operativos
           </h1>
@@ -843,222 +848,238 @@ export default function AuxiliaryDashboard({
               </CardHeader>
               <CardContent className="space-y-4">
                 <label>
-                Formato del voucher
-                <Select
-                  disabled={!!busy || !canEdit}
-                  value={voucher.template || "general"}
-                  onValueChange={(value) => {
-                    const template = value as keyof typeof voucherTemplates;
-                    setVoucher((v) =>
-                      applyHotelDefaults({ ...v, template, confirmed: false }),
-                    );
-                    setNotice(
-                      "Hotel configurado. Completa número de reserva, cantidad de pasajeros, fechas y acomodación.",
-                    );
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                  {Object.entries(voucherTemplates).map(([key, label]) => (
-                    <SelectItem key={key} value={key}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                  </SelectContent>
-                </Select>
+                  Formato del voucher
+                  <Select
+                    disabled={!!busy || !canEdit}
+                    value={voucher.template || "general"}
+                    onValueChange={(value) => {
+                      const template = value as keyof typeof voucherTemplates;
+                      setVoucher((v) =>
+                        applyHotelDefaults({
+                          ...v,
+                          template,
+                          confirmed: false,
+                        }),
+                      );
+                      setNotice(
+                        "Hotel configurado. Completa número de reserva, cantidad de pasajeros, fechas y acomodación.",
+                      );
+                    }}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(voucherTemplates).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </label>
                 <p className="m-0 text-sm text-muted-foreground">
-                {isHotelTemplate(voucher)
-                  ? "El hotel ya está configurado. Completa número de reserva, cantidad de pasajeros, fechas de viaje, datos de pasajeros y acomodación."
-                  : "Completa los datos del voucher general."}{" "}
-                Puedes pegar los datos transcritos de los pasajeros.
+                  {isHotelTemplate(voucher)
+                    ? "El hotel ya está configurado. Completa número de reserva, cantidad de pasajeros, fechas de viaje, datos de pasajeros y acomodación."
+                    : "Completa los datos del voucher general."}{" "}
+                  Puedes pegar los datos transcritos de los pasajeros.
                 </p>
                 <details>
-                <summary>Vincular una reserva AVI · opcional</summary>
-                <form className="aux-lookup" onSubmit={lookup}>
-                  <label>
-                    Buscar reserva AVI
-                    <Input
-                      required
-                      maxLength={200}
-                      value={avi}
-                      onChange={(e) => setAvi(e.target.value)}
-                      disabled={!!busy}
-                    />
-                  </label>
-                  <Button variant="outline" type="submit" disabled={!!busy || !canEdit}>
-                    <Search size={17} />
-                    {busy === "lookup"
-                      ? "Buscando…"
-                      : "Cargar hoteles de la reserva"}
-                  </Button>
-                </form>
-                {hotels.length > 0 && (
-                  <div className="aux-hotel-results">
-                    {hotels.map((h) => (
-                      <Button
-                        variant="outline"
-                        className="h-auto w-full flex-col items-start whitespace-normal p-3 text-left"
-                        type="button"
-                        disabled={!!busy || !canEdit}
-                        key={h.id}
-                        onClick={() => useHotel(h)}
-                      >
-                        <strong>{h.hotelName}</strong>
-                        <span>
-                          {h.reservationCode} · {h.operator} ·{" "}
-                          {h.operatorReference || "Sin confirmación guardada"}
-                        </span>
-                        <small>Registro actualizado: {when(h.updatedAt)}</small>
-                      </Button>
-                    ))}
-                  </div>
-                )}
+                  <summary>Vincular una reserva AVI · opcional</summary>
+                  <form className="aux-lookup" onSubmit={lookup}>
+                    <label>
+                      Buscar reserva AVI
+                      <Input
+                        required
+                        maxLength={200}
+                        value={avi}
+                        onChange={(e) => setAvi(e.target.value)}
+                        disabled={!!busy}
+                      />
+                    </label>
+                    <Button
+                      variant="outline"
+                      type="submit"
+                      disabled={!!busy || !canEdit}
+                    >
+                      <Search size={17} />
+                      {busy === "lookup"
+                        ? "Buscando…"
+                        : "Cargar hoteles de la reserva"}
+                    </Button>
+                  </form>
+                  {hotels.length > 0 && (
+                    <div className="aux-hotel-results">
+                      {hotels.map((h) => (
+                        <Button
+                          variant="outline"
+                          className="h-auto w-full flex-col items-start whitespace-normal p-3 text-left"
+                          type="button"
+                          disabled={!!busy || !canEdit}
+                          key={h.id}
+                          onClick={() => useHotel(h)}
+                        >
+                          <strong>{h.hotelName}</strong>
+                          <span>
+                            {h.reservationCode} · {h.operator} ·{" "}
+                            {h.operatorReference || "Sin confirmación guardada"}
+                          </span>
+                          <small>
+                            Registro actualizado: {when(h.updatedAt)}
+                          </small>
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                 </details>
               </CardContent>
             </Card>
             <Card className="mb-5">
               <CardContent>
-              <form onSubmit={saveVoucher}>
-                <fieldset
-                  disabled={!!busy || !canEdit}
-                  className="aux-form aux-voucher-form"
-                >
-                  {voucherFormLabels(voucher).map(([key, label]) => {
-                    const k = key as keyof typeof voucherLabels,
-                      isNumber = [
-                        "passengerCount",
-                        "adults",
-                        "children",
-                        "rooms",
-                      ].includes(k),
-                      isText = [
-                        "passengers",
-                        "included",
-                        "notes",
-                        "accommodation",
-                      ].includes(k);
-                    return (
-                      <label key={k} className={isText ? "aux-wide" : ""}>
-                        {label}
-                        {isText ? (
-                          <Textarea
-                            rows={k === "passengers" ? 5 : 3}
-                            maxLength={k === "accommodation" ? 400 : 6000}
-                            required={
-                              k === "passengers" ||
-                              (k === "accommodation" &&
-                                isHotelTemplate(voucher))
-                            }
-                            value={String(voucher[k] || "")}
-                            onChange={(e) =>
-                              updateVoucher(k, e.target.value as never)
-                            }
-                          />
-                        ) : (
-                          <Input
-                            type={
-                              isNumber
-                                ? "number"
-                                : k === "checkIn" || k === "checkOut"
-                                  ? "date"
-                                  : "text"
-                            }
-                            min={
-                              isNumber ? (k === "children" ? 0 : 1) : undefined
-                            }
-                            max={isNumber ? 100 : undefined}
-                            maxLength={400}
-                            required={[
-                              "reservationCode",
-                              "operatorReference",
-                              "hotelName",
-                              "checkIn",
-                              "checkOut",
-                              "passengerCount",
-                              "adults",
-                              "children",
-                              "rooms",
-                            ].includes(k)}
-                            value={
-                              isNumber && k !== "children" && !voucher[k]
-                                ? ""
-                                : (voucher[k] ?? "")
-                            }
-                            onChange={(e) =>
-                              updateVoucher(
-                                k,
-                                (isNumber
-                                  ? Number(e.target.value)
-                                  : e.target.value) as never,
-                              )
-                            }
-                          />
-                        )}
-                      </label>
-                    );
-                  })}
-                  <label className="aux-check aux-wide">
-                    <input
-                      type="checkbox"
-                      required
-                      checked={voucher.confirmed}
-                      onChange={(e) =>
-                        updateVoucher("confirmed", e.target.checked)
-                      }
-                    />{" "}
-                    Revisé las fechas de viaje, los datos de pasajeros y la
-                    acomodación.
-                  </label>
-                  <Button type="submit" className="aux-wide">
-                    <Save size={18} />
-                    {busy === "voucher"
-                      ? "Guardando…"
-                      : savedVoucher
-                        ? "Guardar cambios del voucher"
-                        : "Guardar y preparar PDF"}
-                  </Button>
-                </fieldset>
-              </form>
-              {savedVoucher && (
-                <div className="aux-download">
-                  <span>
-                    Voucher{" "}
-                    {savedVoucher.data.reservationCode ||
-                      savedVoucher.id.slice(0, 8).toUpperCase()}{" "}
-                    ·{" "}
-                    {voucherDirty
-                      ? "Cambios sin guardar"
-                      : `Versión ${savedVoucher.revision}`}
-                  </span>
-                  {voucherDirty ? (
-                    <p>Guarda los cambios para descargar el PDF actualizado.</p>
-                  ) : (
-                    <a
-                      href={
-                        "/api/auxiliary-operational/vouchers/" +
-                        savedVoucher.id +
-                        "/pdf"
-                      }
-                      className="aux-download-button"
-                    >
-                      <Download size={18} /> Descargar voucher en PDF
-                    </a>
-                  )}
-                  {canEdit && (
-                    <Button
-                      variant="destructive"
-                      type="button"
-                      disabled={!!busy}
-                      onClick={() => void removeVoucher(savedVoucher)}
-                    >
-                      <Trash2 size={16} /> Eliminar voucher
+                <form onSubmit={saveVoucher}>
+                  <fieldset
+                    disabled={!!busy || !canEdit}
+                    className="aux-form aux-voucher-form"
+                  >
+                    {voucherFormLabels(voucher).map(([key, label]) => {
+                      const k = key as keyof typeof voucherLabels,
+                        isNumber = [
+                          "passengerCount",
+                          "adults",
+                          "children",
+                          "rooms",
+                        ].includes(k),
+                        isText = [
+                          "passengers",
+                          "included",
+                          "notes",
+                          "accommodation",
+                        ].includes(k);
+                      return (
+                        <label key={k} className={isText ? "aux-wide" : ""}>
+                          {label}
+                          {isText ? (
+                            <Textarea
+                              rows={k === "passengers" ? 5 : 3}
+                              maxLength={k === "accommodation" ? 400 : 6000}
+                              required={
+                                k === "passengers" ||
+                                (k === "accommodation" &&
+                                  isHotelTemplate(voucher))
+                              }
+                              value={String(voucher[k] || "")}
+                              onChange={(e) =>
+                                updateVoucher(k, e.target.value as never)
+                              }
+                            />
+                          ) : (
+                            <Input
+                              type={
+                                isNumber
+                                  ? "number"
+                                  : k === "checkIn" || k === "checkOut"
+                                    ? "date"
+                                    : "text"
+                              }
+                              min={
+                                isNumber
+                                  ? k === "children"
+                                    ? 0
+                                    : 1
+                                  : undefined
+                              }
+                              max={isNumber ? 100 : undefined}
+                              maxLength={400}
+                              required={[
+                                "reservationCode",
+                                "operatorReference",
+                                "hotelName",
+                                "checkIn",
+                                "checkOut",
+                                "passengerCount",
+                                "adults",
+                                "children",
+                                "rooms",
+                              ].includes(k)}
+                              value={
+                                isNumber && k !== "children" && !voucher[k]
+                                  ? ""
+                                  : (voucher[k] ?? "")
+                              }
+                              onChange={(e) =>
+                                updateVoucher(
+                                  k,
+                                  (isNumber
+                                    ? Number(e.target.value)
+                                    : e.target.value) as never,
+                                )
+                              }
+                            />
+                          )}
+                        </label>
+                      );
+                    })}
+                    <label className="aux-check aux-wide">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={voucher.confirmed}
+                        onChange={(e) =>
+                          updateVoucher("confirmed", e.target.checked)
+                        }
+                      />{" "}
+                      Revisé las fechas de viaje, los datos de pasajeros y la
+                      acomodación.
+                    </label>
+                    <Button type="submit" className="aux-wide">
+                      <Save size={18} />
+                      {busy === "voucher"
+                        ? "Guardando…"
+                        : savedVoucher
+                          ? "Guardar cambios del voucher"
+                          : "Guardar y preparar PDF"}
                     </Button>
-                  )}
-                </div>
-              )}
+                  </fieldset>
+                </form>
+                {savedVoucher && (
+                  <div className="aux-download">
+                    <span>
+                      Voucher{" "}
+                      {savedVoucher.data.reservationCode ||
+                        savedVoucher.id.slice(0, 8).toUpperCase()}{" "}
+                      ·{" "}
+                      {voucherDirty
+                        ? "Cambios sin guardar"
+                        : `Versión ${savedVoucher.revision}`}
+                    </span>
+                    {voucherDirty ? (
+                      <p>
+                        Guarda los cambios para descargar el PDF actualizado.
+                      </p>
+                    ) : (
+                      <a
+                        href={
+                          "/api/auxiliary-operational/vouchers/" +
+                          savedVoucher.id +
+                          "/pdf"
+                        }
+                        className="aux-download-button"
+                      >
+                        <Download size={18} /> Descargar voucher en PDF
+                      </a>
+                    )}
+                    {canEdit && (
+                      <Button
+                        variant="destructive"
+                        type="button"
+                        disabled={!!busy}
+                        onClick={() => void removeVoucher(savedVoucher)}
+                      >
+                        <Trash2 size={16} /> Eliminar voucher
+                      </Button>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </>
@@ -1186,7 +1207,8 @@ export default function AuxiliaryDashboard({
                 </div>
               )}
               <small className="aux-muted">
-                Se muestran los últimos 50 vouchers que coinciden con la búsqueda.
+                Se muestran los últimos 50 vouchers que coinciden con la
+                búsqueda.
               </small>
             </CardContent>
           </Card>

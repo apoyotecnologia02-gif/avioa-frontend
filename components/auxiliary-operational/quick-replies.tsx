@@ -193,10 +193,10 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
               }}
             />
             <p>
-              Admite el archivo de respuestas rápidas con celdas combinadas, o una
-              tabla con <strong>Título, Categoría, Respuesta</strong> y{" "}
-              <strong>HTML</strong> (opcional). Máximo 300 respuestas y 2 MB. Las
-              respuestas idénticas no se duplican; los textos diferentes se
+              Admite el archivo de respuestas rápidas con celdas combinadas, o
+              una tabla con <strong>Título, Categoría, Respuesta</strong> y{" "}
+              <strong>HTML</strong> (opcional). Máximo 300 respuestas y 2 MB.
+              Las respuestas idénticas no se duplican; los textos diferentes se
               conservan como otra versión.
             </p>
           </div>
@@ -307,7 +307,7 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
             <fieldset className="aux-form" disabled={busy}>
               <label>
                 Título
-              <Input
+                <Input
                   required
                   maxLength={250}
                   value={editing.title}
@@ -318,7 +318,7 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
               </label>
               <label>
                 Categoría
-              <Input
+                <Input
                   required
                   maxLength={150}
                   value={editing.category}
@@ -329,7 +329,7 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
               </label>
               <label className="aux-wide">
                 Respuesta
-              <Textarea
+                <Textarea
                   rows={12}
                   required
                   maxLength={20000}
@@ -344,8 +344,9 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
                 />
               </label>
               <label className="aux-wide">
-                Código HTML (se regenera automáticamente al cambiar la respuesta)
-              <Textarea
+                Código HTML (se regenera automáticamente al cambiar la
+                respuesta)
+                <Textarea
                   rows={4}
                   maxLength={200000}
                   value={editing.html}
@@ -355,10 +356,12 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
                 />
               </label>
               <div className="aux-actions aux-wide">
-                <Button type="submit">
-                  Guardar cambios
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+                <Button type="submit">Guardar cambios</Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditing(null)}
+                >
                   Cancelar
                 </Button>
               </div>
@@ -372,7 +375,11 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
                 <span className="aux-badge">{active.category}</span>
                 <h3>{active.title}</h3>
               </div>
-              <Button type="button" variant="outline" onClick={() => setSelected(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSelected(null)}
+              >
                 Cerrar respuesta
               </Button>
             </div>
@@ -380,10 +387,7 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
               {active.body}
             </div>
             <div className="aux-actions">
-              <Button
-                type="button"
-                onClick={() => void copy(active.body)}
-              >
+              <Button type="button" onClick={() => void copy(active.body)}>
                 <Copy size={16} /> Copiar respuesta
               </Button>
               <Button
@@ -454,8 +458,8 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
               <details>
                 <summary>Ver código HTML original</summary>
                 <p className="aux-muted">
-                  Se conserva tal como viene en el Excel. Verifica que corresponda
-                  al mensaje antes de usarlo.
+                  Se conserva tal como viene en el Excel. Verifica que
+                  corresponda al mensaje antes de usarlo.
                 </p>
                 <pre className="aux-quick-code">{active.html}</pre>
               </details>
@@ -525,7 +529,7 @@ export default function QuickReplies({ canEdit }: { canEdit: boolean }) {
             )}
           </div>
         )}
-        </CardContent>
+      </CardContent>
     </Card>
   );
 }
