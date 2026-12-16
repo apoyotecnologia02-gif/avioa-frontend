@@ -267,15 +267,11 @@ export default function AdminUsersPage() {
   const selectedEmergencyContact = watch("emergencyContactPhone");
   const selectedLegalEntity = watch("legalEntity");
 
-  console.log("users-editar", users);
-
   const leaders = users.filter(
     (user) =>
       (user.role === Role.LEADER || user.isLeader === true) &&
       user.status === UserStatus.ACTIVE,
   );
-
-  console.log("leaders-editar", leaders);
 
   const managers = users.filter(
     (user) => user.role === Role.MANAGER && user.status === UserStatus.ACTIVE,
