@@ -1,0 +1,6 @@
+import { proxyAviClick } from "@/lib/avi-click/proxy-avi-click";
+import { NextRequest } from "next/server";
+
+export function POST(req: NextRequest) {
+  return proxyAviClick(req, "clients");
+}

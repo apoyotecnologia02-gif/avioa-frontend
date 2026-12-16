@@ -747,7 +747,6 @@ export default function AdminUsersPage() {
                               id="email"
                               type="email"
                               placeholder="juan@empresa.com"
-                              disabled={isEditMode}
                               {...register("email")}
                             />
                             <FieldError>{errors.email?.message}</FieldError>
