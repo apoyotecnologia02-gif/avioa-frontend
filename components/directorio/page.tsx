@@ -3,13 +3,22 @@
 import { useState, useMemo, useEffect } from "react";
 import { useDirectorio } from "@/hooks/useDirectorio";
 import { DirectorioLayout } from "./DirectorioLayout";
-import type { Filters, Lead, ProviderDraft } from "./types";
+import type { Attachment, Filters, Lead, ProviderDraft } from "./types";
 import { contactsFromMatrix, type ImportContact } from "./import-utils";
 import { downloadDirectoryCsv } from "./export-csv";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { api } from "@/lib/axios";
 import { useAuthStore } from "@/store/authStore";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "../ui/button";
 
 const emptyLead: ProviderDraft = {
   company: "",
@@ -70,6 +79,10 @@ export default function DirectorioPage() {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<"new" | "edit">("new");
   const [draft, setDraft] = useState<ProviderDraft>(emptyLead);
+  const [fileToRemove, setFileToRemove] = useState<{
+    id: string;
+    fileName: string;
+  } | null>(null);
 
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isEmailOpen, setIsEmailOpen] = useState(false);
@@ -84,6 +97,7 @@ export default function DirectorioPage() {
   const [importSheetNames, setImportSheetNames] = useState<string[]>([]);
   const [importSheetName, setImportSheetName] = useState("");
   const [importResult, setImportResult] = useState<any>(null);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [contactTab, setContactTab] = useState<"commercial" | "emergency">(
     "commercial",
   );
@@ -93,6 +107,17 @@ export default function DirectorioPage() {
     email: "",
     password: "",
   });
+
+  useEffect(() => {
+    if (!selected) {
+      setAttachments([]);
+      return;
+    }
+    api
+      .get(`/directorio/${selected.id}/attachments`)
+      .then(({ data }) => setAttachments(data))
+      .catch(() => setAttachments([]));
+  }, [selected]);
 
   useEffect(() => {
     if (!selected || !canSeeCredentials) {
@@ -120,6 +145,27 @@ export default function DirectorioPage() {
       setIsCredentialsOpen(true);
     } catch {
       toast.error("Error al cargar credenciales");
+    }
+  };
+
+  const handleUpload = async (files: File[]) => {
+    if (!selected) return;
+    for (const file of files) {
+      const formData = new FormData();
+      formData.append("file", file);
+      try {
+        const { data } = await api.post(
+          `/directorio/${selected.id}/attachments`,
+          formData,
+          {
+            headers: { "Content-Type": "multipart/form-data" },
+          },
+        );
+        setAttachments((prev) => [...prev, data]);
+        toast.success("Archivo subido");
+      } catch {
+        toast.error(`Error al subir ${file.name}`);
+      }
     }
   };
 
@@ -245,155 +291,202 @@ export default function DirectorioPage() {
     );
 
   return (
-    <DirectorioLayout
-      username="Tu Usuario"
-      readOnly={false}
-      error=""
-      notice=""
-      leads={leads}
-      visible={visible}
-      selected={selected}
-      canSeeCredentials={canSeeCredentials}
-      filters={filters}
-      countries={Array.from(new Set(leads.map((l) => l.country))).filter(
-        Boolean,
-      )}
-      counts={leads.reduce(
-        (acc, lead) => {
-          acc[lead.category] = (acc[lead.category] || 0) + 1;
-          return acc;
-        },
-        {} as Record<string, number>,
-      )}
-      stats={{
-        total: leads.length,
-        connected: leads.filter((l) => l.status === "Conectado").length,
-        pending: leads.filter((l) => l.nextAction).length,
-        highPriority: leads.filter((l) => l.priority === "Alta").length,
-        overdue: 0,
-        dueToday: 0,
-      }}
-      onFilters={setFilters}
-      onStage={(stage) => setFilters((f) => ({ ...f, stage }))}
-      onSelect={setSelected}
-      onCompose={() => setIsEmailOpen(true)}
-      onExport={() => downloadDirectoryCsv(leads)}
-      onImport={() => setIsImportOpen(true)}
-      onNew={handleNew}
-      onSignOut={() => {
-        /* Logout */
-      }}
-      detail={{
-        contactTab: contactTab,
-        onContactTab: (tab) => setContactTab(tab),
-        credentials: selectedCredentials,
-        showPassword: showPassword,
-        onTogglePassword: () => setShowPassword((v) => !v),
-        onEditCredentials: () => {
-          if (selected && canSeeCredentials) {
-            openCredentials(selected.id);
-          }
-        },
-        files: [],
-        fileActions: {
-          onUpload: () => {},
-          onDownload: () => {},
-          onPreview: () => {},
-          onRemove: () => {},
-        },
-        activityText: "",
-        onActivityText: () => {},
-        onAddActivity: () => {
-          if (selected) addActivity(selected.id, "Prueba");
-        },
-        onEdit: handleEdit,
-        onRemove: setRemoveTarget,
-        onCompose: () => setIsEmailOpen(true),
-      }}
-      editor={{
-        open: isEditorOpen,
-        mode: editorMode,
-        draft,
-        files: [],
-        readOnly: false,
-        onChange: setDraft,
-        onFiles: () => {},
-        onClose: () => setIsEditorOpen(false),
-        onSave: handleSave,
-      }}
-      importer={{
-        state: {
-          open: isImportOpen,
-          rows: importRows,
-          chosen: importChosen,
-          allFields: false,
-          filename: importFilename,
-          sheetNames: importSheetNames,
-          sheetName: importSheetName,
-          busy: importBusy,
-          error: importError,
-          warnings: [],
-          result: importResult,
-        },
-        onClose: () => setIsImportOpen(false),
-        onReadFile: handleReadFile,
-        onSheet: () => {},
-        onAllFields: () => {},
-        onChosen: (i, v) => {
-          const newChosen = [...importChosen];
-          newChosen[i] = v;
-          setImportChosen(newChosen);
-        },
-        onRow: (i, row) => {
-          const newRows = [...importRows];
-          newRows[i] = row;
-          setImportRows(newRows);
-        },
-        onSave: handleImportSave,
-      }}
-      email={{
-        open: isEmailOpen,
-        templateId: "contactos",
-        audience: "Todos",
-        providerId: "",
-        values: {},
-        draft: { to: "", cc: "", subject: "", body: "" },
-        notice: "",
-        onClose: () => setIsEmailOpen(false),
-        onAudience: () => {},
-        onTemplate: () => {},
-        onProvider: () => {},
-        onValue: () => {},
-        onDraft: () => {},
-        onCopy: () => {},
-      }}
-      credentialsEditor={{
-        open: isCredentialsOpen,
-        draft: credentialsDraft,
-        readOnly: false,
-        showPassword: showPassword,
-        onToggle: () => setShowPassword((v) => !v),
-        onChange: (newDraft) => setCredentialsDraft(newDraft),
-        onClose: () => {
-          setIsCredentialsOpen(false);
-          setShowPassword(false);
-        },
-        onSave: async () => {
-          if (!selected) return;
-          try {
-            await api.patch(
-              `/directorio/${selected.id}/credentials`,
-              credentialsDraft,
-            );
-            toast.success("Accesos guardados");
+    <>
+      <DirectorioLayout
+        username="Tu Usuario"
+        readOnly={false}
+        error=""
+        notice=""
+        leads={leads}
+        visible={visible}
+        selected={selected}
+        canSeeCredentials={canSeeCredentials}
+        filters={filters}
+        countries={Array.from(new Set(leads.map((l) => l.country))).filter(
+          Boolean,
+        )}
+        counts={leads.reduce(
+          (acc, lead) => {
+            acc[lead.category] = (acc[lead.category] || 0) + 1;
+            return acc;
+          },
+          {} as Record<string, number>,
+        )}
+        stats={{
+          total: leads.length,
+          connected: leads.filter((l) => l.status === "Conectado").length,
+          pending: leads.filter((l) => l.nextAction).length,
+          highPriority: leads.filter((l) => l.priority === "Alta").length,
+          overdue: 0,
+          dueToday: 0,
+        }}
+        onFilters={setFilters}
+        onStage={(stage) => setFilters((f) => ({ ...f, stage }))}
+        onSelect={setSelected}
+        onCompose={() => setIsEmailOpen(true)}
+        onExport={() => downloadDirectoryCsv(leads)}
+        onImport={() => setIsImportOpen(true)}
+        onNew={handleNew}
+        onSignOut={() => {
+          /* Logout */
+        }}
+        detail={{
+          contactTab: contactTab,
+          onContactTab: (tab) => setContactTab(tab),
+          credentials: selectedCredentials,
+          showPassword: showPassword,
+          onTogglePassword: () => setShowPassword((v) => !v),
+          onEditCredentials: () => {
+            if (selected && canSeeCredentials) {
+              openCredentials(selected.id);
+            }
+          },
+          files: attachments,
+          fileActions: {
+            onUpload: handleUpload,
+            onDownload: (file) => window.open(file.url, "_blank"),
+            onPreview: (file) => window.open(file.url, "_blank"),
+            onRemove: (file) => {
+              setFileToRemove({ id: file.id, fileName: file.fileName });
+            },
+          },
+          activityText: "",
+          onActivityText: () => {},
+          onAddActivity: () => {
+            if (selected) addActivity(selected.id, "Prueba");
+          },
+          onEdit: handleEdit,
+          onRemove: setRemoveTarget,
+          onCompose: () => setIsEmailOpen(true),
+        }}
+        editor={{
+          open: isEditorOpen,
+          mode: editorMode,
+          draft,
+          files: [],
+          readOnly: false,
+          onChange: setDraft,
+          onFiles: () => {},
+          onClose: () => setIsEditorOpen(false),
+          onSave: handleSave,
+        }}
+        importer={{
+          state: {
+            open: isImportOpen,
+            rows: importRows,
+            chosen: importChosen,
+            allFields: false,
+            filename: importFilename,
+            sheetNames: importSheetNames,
+            sheetName: importSheetName,
+            busy: importBusy,
+            error: importError,
+            warnings: [],
+            result: importResult,
+          },
+          onClose: () => setIsImportOpen(false),
+          onReadFile: handleReadFile,
+          onSheet: () => {},
+          onAllFields: () => {},
+          onChosen: (i, v) => {
+            const newChosen = [...importChosen];
+            newChosen[i] = v;
+            setImportChosen(newChosen);
+          },
+          onRow: (i, row) => {
+            const newRows = [...importRows];
+            newRows[i] = row;
+            setImportRows(newRows);
+          },
+          onSave: handleImportSave,
+        }}
+        email={{
+          open: isEmailOpen,
+          templateId: "contactos",
+          audience: "Todos",
+          providerId: "",
+          values: {},
+          draft: { to: "", cc: "", subject: "", body: "" },
+          notice: "",
+          onClose: () => setIsEmailOpen(false),
+          onAudience: () => {},
+          onTemplate: () => {},
+          onProvider: () => {},
+          onValue: () => {},
+          onDraft: () => {},
+          onCopy: () => {},
+        }}
+        credentialsEditor={{
+          open: isCredentialsOpen,
+          draft: credentialsDraft,
+          readOnly: false,
+          showPassword: showPassword,
+          onToggle: () => setShowPassword((v) => !v),
+          onChange: (newDraft) => setCredentialsDraft(newDraft),
+          onClose: () => {
             setIsCredentialsOpen(false);
+            setShowPassword(false);
+          },
+          onSave: async () => {
+            if (!selected) return;
+            try {
+              await api.patch(
+                `/directorio/${selected.id}/credentials`,
+                credentialsDraft,
+              );
+              toast.success("Accesos guardados");
+              setIsCredentialsOpen(false);
 
-            await openCredentials(selected.id);
-          } catch {
-            toast.error("Error al guardar accesos");
-          }
-        },
-      }}
-    />
+              await openCredentials(selected.id);
+            } catch {
+              toast.error("Error al guardar accesos");
+            }
+          },
+        }}
+      />
+
+      <Dialog
+        open={!!fileToRemove}
+        onOpenChange={(open) => {
+          if (!open) setFileToRemove(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Eliminar archivo</DialogTitle>
+            <DialogDescription className="break-all">
+              ¿Seguro que quieres eliminar{" "}
+              <strong>{fileToRemove?.fileName}</strong>? Esta acción no se puede
+              deshacer.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFileToRemove(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                if (!fileToRemove) return;
+                try {
+                  await api.delete(
+                    `/directorio/attachments/${fileToRemove.id}`,
+                  );
+                  setAttachments((prev) =>
+                    prev.filter((a) => a.id !== fileToRemove.id),
+                  );
+                  toast.success("Archivo eliminado");
+                  setFileToRemove(null);
+                } catch {
+                  toast.error("Error al eliminar el archivo");
+                }
+              }}
+            >
+              Eliminar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
