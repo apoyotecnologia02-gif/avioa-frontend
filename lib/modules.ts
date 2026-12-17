@@ -176,6 +176,14 @@ export const APP_MODULES = [
       "A quien se le va a mostrar los botones de Editar cupos y Reservar",
   },
   {
+    key: "FLIGHT_BLOCKING_NOTES",
+    kind: "module",
+    category: "HERRAMIENTAS",
+    label: "Editar observaciones de bloqueos",
+    description: "Permite crear, editar y borrar observaciones de bloqueos de vuelos",
+    action: ["update"],
+  },
+  {
     key: "COMMERCIAL-ADMIN",
     kind: "module",
     category: "HERRAMIENTAS",
