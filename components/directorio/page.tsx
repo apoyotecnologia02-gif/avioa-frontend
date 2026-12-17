@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { api } from "@/lib/axios";
 import { useAuthStore } from "@/store/authStore";
+import { hasModuleAction } from "@/lib/permissions";
 import {
   Dialog,
   DialogContent,
@@ -67,12 +68,10 @@ export default function DirectorioPage() {
 
   const user = useAuthStore((s) => s.user);
 
-  const canSeeCredentials =
-    user?.modulePermissions?.some(
-      (permission) =>
-        permission.module === "DIRECTORY" &&
-        permission.actions?.includes("password"),
-    ) ?? false;
+  const canSeeCredentials = hasModuleAction(user, "DIRECTORY", "password");
+  const canCreate = hasModuleAction(user, "DIRECTORY", "create");
+  const canUpdate = hasModuleAction(user, "DIRECTORY", "update");
+  const canDelete = hasModuleAction(user, "DIRECTORY", "delete");
 
   const [selected, setSelected] = useState<Lead | null>(null);
 
@@ -333,7 +332,9 @@ const handleReadFile = async (file: File) => {
     <>
       <DirectorioLayout
         username="Tu Usuario"
-        readOnly={false}
+        canCreate={canCreate}
+        canUpdate={canUpdate}
+        canDelete={canDelete}
         error=""
         notice=""
         leads={leads}
@@ -370,6 +371,8 @@ const handleReadFile = async (file: File) => {
           /* Logout */
         }}
         detail={{
+          canUpdate,
+          canDelete,
           contactTab: contactTab,
           onContactTab: (tab) => setContactTab(tab),
           credentials: selectedCredentials,
@@ -403,7 +406,7 @@ const handleReadFile = async (file: File) => {
           mode: editorMode,
           draft,
           files: [],
-          readOnly: false,
+          readOnly: !(editorMode === "new" ? canCreate : canUpdate),
           onChange: setDraft,
           onFiles: () => {},
           onClose: () => setIsEditorOpen(false),
@@ -458,7 +461,7 @@ const handleReadFile = async (file: File) => {
         credentialsEditor={{
           open: isCredentialsOpen,
           draft: credentialsDraft,
-          readOnly: false,
+          readOnly: true,
           showPassword: showPassword,
           onToggle: () => setShowPassword((v) => !v),
           onChange: (newDraft) => setCredentialsDraft(newDraft),

@@ -211,7 +211,6 @@ export const NAV_SECTIONS: NavSection[] = [
           {
             href: "/directorio",
             label: "Directorio",
-            module: "DIRECTORY",
           },
 
           {
