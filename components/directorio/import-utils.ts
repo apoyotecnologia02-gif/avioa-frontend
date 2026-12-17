@@ -74,6 +74,7 @@ export type ImportContact = Partial<Lead> & {
   category: string;
 };
 const aliases: Record<string, keyof Lead> = {
+  
   empresa: "company",
   hotel: "company",
   nombredehotel: "company",
