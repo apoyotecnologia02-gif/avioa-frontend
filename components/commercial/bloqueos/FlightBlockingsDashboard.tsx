@@ -152,8 +152,20 @@ export function FlightBlockingsDashboard({
           onSplit={(s: any) => h.openServiceEditor("split", s)}
           onReview={(s: any) => h.reviewReservation(s)}
           onUpload={(file, blockId, kind) => h.upload(file, blockId, kind)}
-          onCompleteTask={(b, kind, reopen, prevPay, prevData) =>
-            h.completeTask(b, kind, reopen, prevPay, prevData)
+          onCompleteTask={(
+            block,
+            kind,
+            previousPaymentConfirmed,
+            previousDataDeliveryConfirmed,
+            reopen,
+          ) =>
+            h.completeTask(
+              block,
+              kind,
+              reopen,
+              previousPaymentConfirmed,
+              previousDataDeliveryConfirmed,
+            )
           }
         />
 
