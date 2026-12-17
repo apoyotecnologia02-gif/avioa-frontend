@@ -48,7 +48,7 @@ export function ModalImportarProveedores(p: Props) {
           <Input
             id="import-file"
             type="file"
-            accept=".xlsx,.xls,.csv,.jpg,.jpeg,.png,.webp"
+            accept=".csv,.json"
             disabled={s.busy}
             onChange={(e) => {
               const file = e.currentTarget.files?.[0];

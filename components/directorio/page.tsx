@@ -171,36 +171,75 @@ export default function DirectorioPage() {
 
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleReadFile = async (file: File) => {
-    setImportBusy(true);
-    setImportError("");
-    setImportFilename(file.name);
+const handleReadFile = async (file: File) => {
+  setImportBusy(true);
+  setImportError("");
+  setImportFilename(file.name);
 
-    try {
+  try {
+
+    if (file.name.endsWith(".json")) {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      const providers = json.proveedores || json; 
+      
+      if (!Array.isArray(providers)) {
+        throw new Error("El JSON debe contener un arreglo de proveedores.");
+      }
+
+
+      const rows = providers.map((p: any) => ({
+        id: p.id || undefined,
+        company: p.company || "",
+        nit: p.nit || "",
+        country: p.country || "",
+        category: p.category || "Otro",
+        contact: p.contact || "",
+        role: p.role || "",
+        email: p.email || "",
+        phone: p.phone || "",
+        whatsapp: p.whatsapp || "",
+        website: p.website || "",
+        connectivity: p.connectivity || "",
+        commercialConditions: p.commercialConditions || "",
+        tc: p.tc || "Por evaluar",
+        status: p.status || "En proceso",
+        priority: p.priority || "Media",
+        nextAction: p.nextAction || "",
+        nextActionDate: p.nextActionDate || "",
+        notes: p.notes || "",
+        paymentMethods: p.paymentMethods || "",
+        creditAvailable: p.creditAvailable || "Por confirmar",
+        creditAmount: p.creditAmount || "",
+        emergencyEmail: p.emergencyEmail || "",
+        emergencyPhone: p.emergencyPhone || "",
+        emergencyWhatsapp: p.emergencyWhatsapp || "",
+        emergencyAdditional: p.emergencyAdditional || "",
+        address: p.address || "",
+      }));
+
+      setImportRows(rows);
+      setImportChosen(rows.map(() => true));
+    } else {
+      // Es Excel/CSV, seguimos con XLSX como antes
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data, { type: "array" });
       const firstSheet = workbook.SheetNames[0];
-
       setImportSheetNames(workbook.SheetNames);
       setImportSheetName(firstSheet);
-
       const worksheet = workbook.Sheets[firstSheet];
-      const matrix = XLSX.utils.sheet_to_json(worksheet, {
-        header: 1,
-        blankrows: false,
-        defval: "",
-      }) as unknown[][];
-
+      const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: "" }) as unknown[][];
       const rows = contactsFromMatrix(matrix);
       setImportRows(rows);
       setImportChosen(rows.map(() => true));
-    } catch (e: any) {
-      setImportError(e.message || "Error al leer el archivo");
-      setImportRows([]);
-    } finally {
-      setImportBusy(false);
     }
-  };
+  } catch (e: any) {
+    setImportError(e.message || "Error al leer el archivo");
+    setImportRows([]);
+  } finally {
+    setImportBusy(false);
+  }
+};
 
   const handleImportSave = async () => {
     setImportBusy(true);
