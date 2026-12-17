@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -44,9 +45,8 @@ import LinkEditor from "./LinkEditor";
 import SplitEditor from "./SplitEditor";
 import ManualReservationEditor from "./ManualReservationEditor";
 import AdminDashboard from "./AdminDashboard";
-import { commercialRequest } from "@/lib/commercial/request";
 import { useAuth } from "@/hooks/useAuth";
-import { hasModuleAccess } from "@/lib/permissions";
+import { hasModuleAccess, hasModuleAction } from "@/lib/permissions";
 
 export function FlightBlockingsDashboard({
   control = false,
@@ -59,6 +59,10 @@ export function FlightBlockingsDashboard({
   // Estado para el modal de eliminar
   const [blockToDelete, setBlockToDelete] = useState<any>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [editingNotesBlockId, setEditingNotesBlockId] = useState<string | null>(null);
+  const [notesDraft, setNotesDraft] = useState("");
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [savedBlockNotes, setSavedBlockNotes] = useState<Record<string, string>>({});
 
   // Estados para la importación
   const [importing, setImporting] = useState(false);
@@ -68,6 +72,35 @@ export function FlightBlockingsDashboard({
     user,
     "BOOK_EDIT_ALLOCATIONS_BLOCKS_COMMERCIAL",
   );
+  const canUpdateBlockNotes = hasModuleAction(
+    user,
+    "FLIGHT_BLOCKING_NOTES",
+    "update",
+  );
+
+  const saveBlockNotes = async (blockId: string) => {
+    setSavingNotes(true);
+    try {
+      const response = await fetch("/api/flight-blockings/notes", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ blockId, notes: notesDraft }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || result.error || `Error HTTP ${response.status}`);
+      }
+      setSavedBlockNotes((current) => ({ ...current, [blockId]: notesDraft }));
+      await h.load();
+      toast.success("Observación actualizada correctamente.");
+      setEditingNotesBlockId(null);
+    } catch (error: any) {
+      toast.error(error.message || "No se pudo guardar la observación.");
+    } finally {
+      setSavingNotes(false);
+    }
+  };
 
   // --- LÓGICA DE IMPORTAR EXCEL ---
   async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
@@ -460,7 +493,51 @@ export function FlightBlockingsDashboard({
                           {b.namesDue || "Pendiente"}
                         </p>
                       )}
-                      {b.notes && <p className="italic">{b.notes}</p>}
+                      <div className="space-y-2 rounded-md border-l-2 border-primary/40 bg-muted/40 px-3 py-2">
+                        <p className="text-xs text-muted-foreground">Observación</p>
+                        {editingNotesBlockId === b.id ? (
+                          <>
+                            <Textarea
+                              aria-label={`Observación del bloqueo ${b.code}`}
+                              value={notesDraft}
+                              maxLength={2000}
+                              rows={4}
+                              onChange={(event) => setNotesDraft(event.target.value)}
+                              disabled={savingNotes}
+                            />
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px]">{notesDraft.length}/2000</span>
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={savingNotes}
+                                  onClick={() => setEditingNotesBlockId(null)}
+                                >Cancelar</Button>
+                                <Button
+                                  size="sm"
+                                  disabled={savingNotes}
+                                  onClick={() => void saveBlockNotes(b.id)}
+                                >{savingNotes ? "Guardando..." : "Guardar observación"}</Button>
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <p className="whitespace-pre-wrap leading-relaxed text-foreground">{(savedBlockNotes[b.id] ?? b.notes) || "Sin observaciones."}</p>
+                            {h.canEdit && canUpdateBlockNotes && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setNotesDraft(savedBlockNotes[b.id] ?? b.notes ?? "");
+                                  setEditingNotesBlockId(b.id);
+                                }}
+                              >Editar observación</Button>
+                            )}
+                          </>
+                        )}
+                      </div>
 
                       {h.canEdit && canSeeEditarCuposAndReservar && (
                         <div className="flex gap-2 pt-2">
