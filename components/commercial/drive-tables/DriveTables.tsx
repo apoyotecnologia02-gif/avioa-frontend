@@ -15,8 +15,10 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { useModulePermission } from "@/hooks/useModulePermission";
 
 export function DriveTables() {
+  const canUpdateRates = useModulePermission("COMMERCIAL").canUpdate;
   const [tables, setTables] = useState<{ slug: string; title: string }[]>([]);
   const [activeTab, setActiveTab] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -222,7 +224,7 @@ export function DriveTables() {
             </TabsList>
           </Tabs>
 
-          {activeTab && <TableSource sourceKey={activeTab} />}
+          {activeTab && <TableSource sourceKey={activeTab} canUpdate={canUpdateRates} />}
         </>
       )}
     </div>

@@ -92,3 +92,24 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Error de conexión" }, { status: 500 });
   }
 }
+
+export async function PATCH(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const path = searchParams.get("path") || "";
+  try {
+    const headers = getAuthHeaders(req);
+    headers["Content-Type"] = "application/json";
+    const response = await fetch(`${API_URL}/commercial/rates/${path}`, {
+      method: "PATCH",
+      headers,
+      body: await req.text(),
+      cache: "no-store",
+    });
+    return new NextResponse(await response.text(), {
+      status: response.status,
+      headers: { "Content-Type": response.headers.get("content-type") || "application/json" },
+    });
+  } catch {
+    return NextResponse.json({ error: "Error de conexión" }, { status: 500 });
+  }
+}
