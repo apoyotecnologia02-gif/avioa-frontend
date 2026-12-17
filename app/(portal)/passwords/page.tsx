@@ -49,6 +49,11 @@ export default function VaultPage() {
 
   const { items, isLoading, reload } = useVaultList(filters);
 
+  async function refreshVaultData() {
+    setRevealedPassword(null);
+    await reload();
+  }
+
   usePasswordVaultSocket();
 
   const selectedItem =
@@ -164,7 +169,7 @@ export default function VaultPage() {
           item={formTarget}
           categories={categories}
           tags={tags}
-          onSaved={reload}
+          onSaved={refreshVaultData}
         />
       </div>
     </div>
