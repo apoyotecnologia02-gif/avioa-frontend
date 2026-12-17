@@ -7,6 +7,7 @@ import type { Attachment, FileActions } from "./types";
 interface Props extends FileActions {
   files: Attachment[];
   readOnly: boolean;
+  canDelete: boolean;
   previewUrl?: (file: Attachment) => string | undefined;
 }
 const size = (bytes: number) =>
@@ -86,7 +87,7 @@ export function AdjuntosProveedor(p: Props) {
                     <Button
                       size="icon"
                       variant="ghost"
-                      disabled={p.readOnly}
+                      disabled={!p.canDelete}
                       onClick={() => p.onRemove(file)}
                       aria-label={"Eliminar " + file.fileName}
                     >
