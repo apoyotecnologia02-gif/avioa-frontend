@@ -18,7 +18,7 @@ export interface UserWithModules {
 }
 
 const ADMIN_ROLES = new Set(["ADMIN"]);
-const MODULE_ACTIONS: AppModuleAction[] = ["create", "update", "delete"];
+const MODULE_ACTIONS: AppModuleAction[] = ["create", "update", "delete", "share"];
 
 function isAdmin(user: UserWithModules) {
   return !!user.role && ADMIN_ROLES.has(user.role.trim().toUpperCase());
@@ -26,7 +26,7 @@ function isAdmin(user: UserWithModules) {
 
 function normalizeAction(action: string): AppModuleAction | null {
   const value = action.trim().toLowerCase();
-  if (value === "create" || value === "update" || value === "delete") {
+  if (value === "create" || value === "update" || value === "delete" || value === "share" || value === "password") {
     return value;
   }
   return null;

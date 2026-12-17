@@ -21,10 +21,14 @@ function userDepartment(user: DirectoryUser) {
 
 export function VaultBulkShareDialog({
   vaultIds,
+  delegated = false,
+  singleVaultId,
   disabled,
   onShared,
 }: {
   vaultIds: string[];
+  delegated?: boolean;
+  singleVaultId?: string;
   disabled?: boolean;
   onShared: () => void | Promise<void>;
 }) {
@@ -33,6 +37,8 @@ export function VaultBulkShareDialog({
   const [userIds, setUserIds] = useState<string[]>([]);
   const [departmentsSelected, setDepartmentsSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [canView, setCanView] = useState(true);
+  const [canEdit, setCanEdit] = useState(false);
   const [error, setError] = useState("");
   const { data: users = [], isLoading, error: usersError } = useUserDirectory();
 
@@ -80,21 +86,22 @@ export function VaultBulkShareDialog({
     setBusy(true);
     setError("");
     try {
-      await api.post(
-        "/password-vault/bulk-sharing",
-        {
-          vaultIds,
-          userIds,
-          departments: departmentsSelected,
-          canView: true,
-          canEdit: false,
-          canAdmin: false,
-        },
-        { skip401Redirect: true },
-      );
-      toast.success(
-        `${vaultIds.length} credencial${vaultIds.length === 1 ? "" : "es"} compartida${vaultIds.length === 1 ? "" : "s"}.`,
-      );
+      const body = {
+          ...(singleVaultId ? {} : { vaultIds }),
+          ...(userIds.length ? { userIds } : {}),
+          ...(departmentsSelected.length ? { departments: departmentsSelected } : {}),
+          canView,
+          canEdit,
+          ...(!delegated ? { canAdmin: false } : {}),
+      };
+      const { data } = delegated && singleVaultId
+        ? await api.post(`/password-vault/sharing-delegated/${singleVaultId}`, body, { skip401Redirect: true })
+        : await api.post(delegated ? "/password-vault/bulk-sharing-delegated" : "/password-vault/bulk-sharing", body, { skip401Redirect: true });
+      if (delegated) {
+        const shared = Number(data?.shared ?? 0);
+        const unchanged = Number(data?.unchanged ?? 0);
+        toast.success(`${shared} credencial${shared === 1 ? "" : "es"} compartida${shared === 1 ? "" : "s"}; ${unchanged} ya tenían acceso.`);
+      } else toast.success(`${vaultIds.length} credencial${vaultIds.length === 1 ? "" : "es"} compartida${vaultIds.length === 1 ? "" : "s"}.`);
       setUserIds([]);
       setDepartmentsSelected([]);
       setQuery("");
@@ -138,8 +145,7 @@ export function VaultBulkShareDialog({
           <DialogHeader>
             <DialogTitle>Compartir credenciales seleccionadas</DialogTitle>
             <DialogDescription>
-              {vaultIds.length} credenciales. Las personas y áreas seleccionadas
-              tendrán acceso de solo lectura.
+              {vaultIds.length} credenciales. Configura el acceso para las personas y áreas seleccionadas.
             </DialogDescription>
           </DialogHeader>
 
@@ -220,6 +226,11 @@ export function VaultBulkShareDialog({
               </div>
             </fieldset>
           </div>
+
+          {delegated && <div className="flex gap-5 rounded-md border p-3 text-sm">
+            <label className="flex items-center gap-2"><input type="checkbox" checked={canView} onChange={(e) => setCanView(e.target.checked)} /> Puede ver</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={canEdit} onChange={(e) => setCanEdit(e.target.checked)} /> Puede editar</label>
+          </div>}
 
           {usersError && (
             <p className="text-sm text-destructive" role="alert">
