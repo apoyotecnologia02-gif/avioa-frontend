@@ -74,7 +74,7 @@ export function FeedQuickActions({
           {onFlightDealsClick && (
             <button
               onClick={onFlightDealsClick}
-              className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/60 transition-colors text-sm text-muted-foreground group text-left lg:hidden"
+              className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/60 transition-colors text-sm text-muted-foreground group text-left 2xl:hidden"
             >
               <Plane className="w-5 h-5 text-primary shrink-0" />
               <span className="group-hover:text-foreground transition-colors leading-tight">
