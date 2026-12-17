@@ -427,9 +427,13 @@ export function FlightBlockingsDashboard({
                         Disponibles
                       </span>
                       <span
-                        className={`font-semibold ${b.oversold ? "text-destructive" : "text-primary"}`}
+                        className={`font-semibold ${b.available === 0 || b.oversold ? "text-destructive" : b.available == null ? "text-muted-foreground" : "text-primary"}`}
                       >
-                        {b.available ?? "?"}
+                        {b.available === 0
+                          ? "Sin cupos"
+                          : b.available == null
+                            ? "Desconocida"
+                            : b.available}
                       </span>
                     </div>
                   </div>
