@@ -71,10 +71,10 @@ export function FeedList() {
   return (
     <div className="w-full h-full overflow-hidden">
       <div className="h-full w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)_300px] gap-4 lg:gap-6 h-full min-h-0">
+        <div className="grid grid-cols-1 2xl:grid-cols-[minmax(240px,280px)_minmax(0,1fr)_minmax(240px,280px)] gap-4 2xl:gap-6 h-full min-h-0">
 
           {/* ===== COLUMNA IZQUIERDA — FlightDeals ===== */}
-          <aside className="hidden lg:flex min-w-0 min-h-0 h-full flex-col">
+          <aside className="hidden 2xl:flex min-w-0 min-h-0 h-full flex-col">
             <div
               className={cn(
                 "h-full w-full bg-card rounded-2xl border border-border/50 shadow-sm overflow-y-auto",
@@ -92,6 +92,7 @@ export function FeedList() {
               scrollbarStyles,
             )}
           >
+            <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
             <CreatePostBox />
 
             {isLoading ? (
@@ -112,10 +113,11 @@ export function FeedList() {
                 )}
               </>
             )}
+            </div>
           </main>
 
           {/* ===== COLUMNA DERECHA — Cumpleaños + Acciones ===== */}
-          <aside className="hidden lg:grid min-w-0 min-h-0 h-full grid-rows-2 gap-4 lg:gap-6">
+          <aside className="hidden 2xl:grid min-w-0 min-h-0 h-full grid-rows-2 gap-4 2xl:gap-6">
             <div className="min-h-0 overflow-hidden">
               <BirthdaysSidebar />
             </div>
