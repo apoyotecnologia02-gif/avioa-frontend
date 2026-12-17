@@ -111,7 +111,7 @@ export function TableSource({ sourceKey, canUpdate = false }: { sourceKey: strin
     setEditingRow(row);
     setEditDraft(Object.fromEntries(COLUMNS.map(({ key }) => [
       key,
-      key === "date" ? String(row[key] ?? "").slice(0, 10) : String(row[key] ?? ""),
+      String(row[key] ?? ""),
     ])));
   }
 
@@ -119,7 +119,7 @@ export function TableSource({ sourceKey, canUpdate = false }: { sourceKey: strin
     if (editingRow?.id == null || !canUpdate) return;
     const original = Object.fromEntries(COLUMNS.map(({ key }) => [
       key,
-      key === "date" ? String(editingRow[key] ?? "").slice(0, 10) : String(editingRow[key] ?? ""),
+      String(editingRow[key] ?? ""),
     ]));
     const changes = Object.fromEntries(COLUMNS
       .filter(({ key }) => editDraft[key] !== original[key])
@@ -195,7 +195,7 @@ export function TableSource({ sourceKey, canUpdate = false }: { sourceKey: strin
               <div key={col.key} className="space-y-1">
                 <Label className="text-xs uppercase">{col.label}</Label>
                 <Input
-                  type={col.key === "date" ? "date" : "text"}
+                  type="text"
                   value={editDraft[col.key] ?? ""}
                   onChange={(event) => setEditDraft((draft) => ({ ...draft, [col.key]: event.target.value }))}
                   disabled={savingEdit}
