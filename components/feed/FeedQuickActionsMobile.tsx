@@ -5,6 +5,7 @@ import { Zap, X } from "lucide-react";
 import { FeedQuickActions } from "./FeedQuickActions";
 import { cn } from "@/lib/utils";
 import { FlightDealsContent  } from "./FlightDealsContent";
+import { BirthdaysSidebar } from "./BirthdaysSidebar";
 
 export function FeedQuickActionsMobile() {
   const [isOpen, setIsOpen] = useState(false);
@@ -21,7 +22,7 @@ export function FeedQuickActionsMobile() {
       <button
         onClick={() => setIsOpen(true)}
         className={cn(
-          "fixed bottom-6 right-6 z-40 lg:hidden",
+          "fixed bottom-6 right-6 z-40 2xl:hidden",
           "w-14 h-14 rounded-full bg-primary text-primary-foreground",
           "shadow-lg hover:shadow-xl hover:scale-105 active:scale-95",
           "flex items-center justify-center transition-all",
@@ -34,7 +35,7 @@ export function FeedQuickActionsMobile() {
       {/* Modal de Acciones Rápidas */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 lg:hidden"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 2xl:hidden"
           onClick={() => setIsOpen(false)}
         >
           <div
@@ -53,8 +54,9 @@ export function FeedQuickActionsMobile() {
             </div>
 
             {/* Contenido — pasamos la prop para que muestre el botón */}
-            <div className="px-4 pb-4">
+            <div className="max-h-[80vh] space-y-4 overflow-y-auto px-4 pb-4">
               <FeedQuickActions onFlightDealsClick={handleFlightDealsClick} />
+              <BirthdaysSidebar />
             </div>
           </div>
         </div>
@@ -63,7 +65,7 @@ export function FeedQuickActionsMobile() {
       {/* Modal de FlightDeals */}
       {isFlightDealsOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 lg:hidden"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 2xl:hidden"
           onClick={() => setIsFlightDealsOpen(false)}
         >
           <div
