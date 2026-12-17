@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import {
   AlertCircle,
   Copy,
+  Pencil,
   Loader2,
   Search,
   UploadCloud,
@@ -32,7 +33,7 @@ const COLUMNS = [
   { key: "childAge", label: "EDAD NIÑOS" },
 ];
 
-export function TableSource({ sourceKey }: { sourceKey: string }) {
+export function TableSource({ sourceKey, canUpdate = false }: { sourceKey: string; canUpdate?: boolean }) {
   const [data, setData] = useState<any>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,6 +42,9 @@ export function TableSource({ sourceKey }: { sourceKey: string }) {
   const [isAddRowOpen, setIsAddRowOpen] = useState(false);
   const [newRow, setNewRow] = useState<Record<string, string>>({});
   const [savingRow, setSavingRow] = useState(false);
+  const [editingRow, setEditingRow] = useState<any>(null);
+  const [editDraft, setEditDraft] = useState<Record<string, string>>({});
+  const [savingEdit, setSavingEdit] = useState(false);
   
   // Estado para el modal de eliminar
   const [rowToDelete, setRowToDelete] = useState<number | null>(null);
@@ -103,6 +107,53 @@ export function TableSource({ sourceKey }: { sourceKey: string }) {
     }
   }
 
+  function startEditRow(row: any) {
+    setEditingRow(row);
+    setEditDraft(Object.fromEntries(COLUMNS.map(({ key }) => [
+      key,
+      key === "date" ? String(row[key] ?? "").slice(0, 10) : String(row[key] ?? ""),
+    ])));
+  }
+
+  async function saveEditRow() {
+    if (editingRow?.id == null || !canUpdate) return;
+    const original = Object.fromEntries(COLUMNS.map(({ key }) => [
+      key,
+      key === "date" ? String(editingRow[key] ?? "").slice(0, 10) : String(editingRow[key] ?? ""),
+    ]));
+    const changes = Object.fromEntries(COLUMNS
+      .filter(({ key }) => editDraft[key] !== original[key])
+      .map(({ key }) => [key, editDraft[key]]));
+    if (Object.keys(changes).length === 0) {
+      setEditingRow(null);
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const res = await commercialRequest(`/api/commercial/rates?path=rows/${encodeURIComponent(editingRow.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(changes),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 403) throw new Error("No tienes autorización para editar tarifas o planes.");
+        throw new Error(payload.message || payload.error || "No se pudieron guardar los cambios.");
+      }
+      const savedRow = payload?.id ? payload : { ...editingRow, ...changes };
+      setData((current: any) => ({
+        ...current,
+        rows: current.rows.map((row: any) => row.id === editingRow.id ? { ...row, ...savedRow } : row),
+      }));
+      setEditingRow(null);
+      toast.success("Cambios guardados correctamente.");
+    } catch (err: any) {
+      toast.error(err.message || "No se pudieron guardar los cambios.");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   // Función para copiar toda la fila
   async function copyRow(row: any) {
     const text = COLUMNS.map(c => `${c.label}: ${row[c.key] || ""}`).join("\n");
@@ -135,6 +186,31 @@ export function TableSource({ sourceKey }: { sourceKey: string }) {
           <Input value={query} onChange={e => setQuery(e.target.value)} placeholder="Filtrar..." className="pl-9" />
         </div>
       </div>
+
+      <Dialog open={!!editingRow} onOpenChange={(open) => { if (!open && !savingEdit) setEditingRow(null); }}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader><DialogTitle>Editar tarifa o plan</DialogTitle></DialogHeader>
+          <div className="grid max-h-[60vh] grid-cols-1 gap-4 overflow-y-auto pt-4 pr-2 sm:grid-cols-2">
+            {COLUMNS.map((col) => (
+              <div key={col.key} className="space-y-1">
+                <Label className="text-xs uppercase">{col.label}</Label>
+                <Input
+                  type={col.key === "date" ? "date" : "text"}
+                  value={editDraft[col.key] ?? ""}
+                  onChange={(event) => setEditDraft((draft) => ({ ...draft, [col.key]: event.target.value }))}
+                  disabled={savingEdit}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setEditingRow(null)} disabled={savingEdit}>Cancelar</Button>
+            <Button onClick={saveEditRow} disabled={savingEdit || !canUpdate}>
+              {savingEdit && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar cambios
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal Agregar Fila */}
       <Dialog open={isAddRowOpen} onOpenChange={setIsAddRowOpen}>
@@ -198,6 +274,9 @@ export function TableSource({ sourceKey }: { sourceKey: string }) {
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copyRow(r)} title="Copiar fila">
                       <Copy className="h-4 w-4 text-primary" />
                     </Button>
+                    {canUpdate && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEditRow(r)} title="Editar fila" aria-label={`Editar fila ${r.rowIndex}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>}
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setRowToDelete(r.rowIndex)} title="Eliminar fila">
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
