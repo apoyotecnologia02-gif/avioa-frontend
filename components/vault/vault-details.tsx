@@ -33,6 +33,8 @@ import {
 } from "@radix-ui/react-alert-dialog";
 import { ShareVaultDialog } from "./ShareVaultDialog";
 import { toast } from "sonner";
+import { useModulePermission } from "@/hooks/useModulePermission";
+import { VaultBulkShareDialog } from "./vault-bulk-share-dialog";
 
 interface VaultDetailsProps {
   item: VaultItem;
@@ -64,6 +66,7 @@ export function VaultDetails({
   // } | null>(null);
 
   const [shareOpen, setShareOpen] = useState(false);
+  const canDelegateShare = useModulePermission("PASSWORD_VAULT").hasAction("share");
 
   const { toggleFavorite } = useToggleFavoriteVault(onFavoriteToggled);
   const { deleteVault, isSubmitting: isDeleting } = useDeleteVault(onDeleted);
@@ -142,6 +145,7 @@ export function VaultDetails({
               <Share2 className="h-4 w-4" />
             </Button>
           )}
+          {!item.canAdmin && canDelegateShare && <VaultBulkShareDialog vaultIds={[item.passwordVaultId]} delegated singleVaultId={item.passwordVaultId} onShared={onFavoriteToggled} />}
 
           {item.canEdit && (
             <Button
@@ -293,12 +297,12 @@ export function VaultDetails({
         onRevealed={onRevealed}
       />
 
-      <ShareVaultDialog
+      {item.canAdmin && <ShareVaultDialog
         vaultId={item.passwordVaultId}
         vaultTitle={item.title}
         open={shareOpen}
         onOpenChange={setShareOpen}
-      />
+      />}
 
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>

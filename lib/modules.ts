@@ -13,9 +13,17 @@ export type ModuleCategory = keyof typeof MODULE_CATEGORIES;
 
 export type ModuleKind = "module" | "capability";
 
-export type AppModuleAction = "create" | "update" | "delete" | "password";
+export type AppModuleAction = "create" | "update" | "delete" | "password" | "share";
 
 export const APP_MODULES = [
+  {
+    key: "PASSWORD_VAULT",
+    kind: "module",
+    category: "HERRAMIENTAS",
+    label: "Gestor de contraseñas",
+    description: "Credenciales compartidas y personales",
+    action: ["share"],
+  },
   {
     key: "NOMINA",
     kind: "module",

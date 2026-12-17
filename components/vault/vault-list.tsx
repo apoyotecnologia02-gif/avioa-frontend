@@ -7,6 +7,7 @@ import { VaultSkeleton } from "./vault-skeleton";
 import { VaultEmpty } from "./vault-empty";
 import { VaultBulkShareDialog } from "./vault-bulk-share-dialog";
 import { useEffect, useMemo, useState } from "react";
+import { useModulePermission } from "@/hooks/useModulePermission";
 
 interface VaultListProps {
   items: VaultItem[];
@@ -26,9 +27,10 @@ export function VaultList({
   onShared,
 }: VaultListProps) {
   const [selectedVaultIds, setSelectedVaultIds] = useState<string[]>([]);
+  const canDelegateShare = useModulePermission("PASSWORD_VAULT").hasAction("share");
   const shareableItems = useMemo(
-    () => items.filter((item) => item.canAdmin),
-    [items],
+    () => items.filter((item) => item.canAdmin || canDelegateShare),
+    [items, canDelegateShare],
   );
   const shareableIds = useMemo(
     () => shareableItems.map((item) => item.passwordVaultId),
@@ -82,6 +84,7 @@ export function VaultList({
             {selectedVaultIds.length > 0 && (
               <VaultBulkShareDialog
                 vaultIds={selectedVaultIds}
+                delegated={canDelegateShare && selectedVaultIds.some((id) => !items.find((item) => item.passwordVaultId === id)?.canAdmin)}
                 onShared={async () => {
                   setSelectedVaultIds([]);
                   await onShared();
@@ -97,7 +100,7 @@ export function VaultList({
               item={item}
               selected={item.passwordVaultId === selectedId}
               onSelect={() => onSelect(item)}
-              selectable={item.canAdmin}
+              selectable={item.canAdmin || canDelegateShare}
               checked={selectedVaultIds.includes(item.passwordVaultId)}
               onToggleChecked={() =>
                 setSelectedVaultIds((current) =>
