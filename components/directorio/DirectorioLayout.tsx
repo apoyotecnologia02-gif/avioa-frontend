@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Download, LogOut, Mail, Plus, ShieldCheck, Upload } from "lucide-react";
+import { Download, Mail, Plus, ShieldCheck, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -17,7 +17,9 @@ import { directoryStats } from "./selectors";
 
 export interface DirectoryPageProps {
   username: string;
-  readOnly: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
   error: string;
   notice: string;
   leads: Lead[];
@@ -74,14 +76,14 @@ export function DirectorioLayout(p: DirectoryPageProps) {
               <Download className="mr-2 h-4 w-4" />
               Descargar base para Excel
             </Button>
-            <Button variant="outline" disabled={p.readOnly} onClick={p.onImport}>
+            {p.canCreate && <Button variant="outline" onClick={p.onImport}>
               <Upload className="mr-2 h-4 w-4" />
               Importar
-            </Button>
-            <Button disabled={p.readOnly} onClick={p.onNew}>
+            </Button>}
+            {p.canCreate && <Button onClick={p.onNew}>
               <Plus className="mr-2 h-4 w-4" />
               Nuevo proveedor
-            </Button>
+            </Button>}
           </div>
         </div>
       </header>
@@ -160,7 +162,9 @@ export function DirectorioLayout(p: DirectoryPageProps) {
             <TarjetaProveedor
               {...p.detail}
               provider={p.selected}
-              readOnly={p.readOnly}
+              readOnly={!p.canUpdate}
+              canUpdate={p.canUpdate}
+              canDelete={p.canDelete}
               canSeeCredentials={p.canSeeCredentials}
             />
           </div>

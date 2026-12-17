@@ -35,6 +35,8 @@ interface Props {
   onRemove: (lead: Lead) => void;
   onCompose: (lead: Lead) => void;
   canSeeCredentials: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
 }
 function Info({ label, value }: { label: string; value: string }) {
   return (
@@ -81,7 +83,7 @@ export function TarjetaProveedor(p: Props) {
           {r.address && <p className="text-sm">Dirección: {r.address}</p>}
           {r.nit && <p className="text-sm">NIT: {r.nit}</p>}
         </div>
-        <Button
+        {p.canUpdate && <Button
           size="icon"
           variant="outline"
           disabled={p.readOnly}
@@ -89,7 +91,7 @@ export function TarjetaProveedor(p: Props) {
           onClick={() => p.onEdit(r)}
         >
           <Pencil className="h-4 w-4" />
-        </Button>
+        </Button>}
       </header>
       <Button
         className="w-full"
@@ -243,6 +245,7 @@ export function TarjetaProveedor(p: Props) {
             id="provider-activity"
             rows={2}
             value={p.activityText}
+            disabled={p.readOnly}
             onChange={(e) => p.onActivityText(e.target.value)}
             placeholder="Anota una llamada, email o acuerdo…"
           />
@@ -271,6 +274,7 @@ export function TarjetaProveedor(p: Props) {
       <AdjuntosProveedor
         files={p.files}
         readOnly={p.readOnly}
+        canDelete={p.canDelete}
         previewUrl={p.previewUrl}
         {...p.fileActions}
       />
@@ -295,15 +299,14 @@ export function TarjetaProveedor(p: Props) {
             </a>
           </Button>
         )}
-        <Button
+        {p.canDelete && <Button
           variant="outline"
           size="icon"
-          disabled={p.readOnly}
           onClick={() => p.onRemove(r)}
           aria-label="Eliminar proveedor"
         >
           <Trash2 className="h-4 w-4" />
-        </Button>
+        </Button>}
       </footer>
     </aside>
   );
