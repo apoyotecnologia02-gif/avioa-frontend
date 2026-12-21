@@ -327,9 +327,7 @@ export default function DirectorioPage() {
     <>
       <DirectorioLayout
         username="Tu Usuario"
-        canCreate={canCreate}
-        canUpdate={canUpdate}
-        canDelete={canDelete}
+        readOnly={false}
         error=""
         notice=""
         leads={leads}
@@ -365,8 +363,6 @@ export default function DirectorioPage() {
           /* Logout */
         }}
         detail={{
-          canUpdate,
-          canDelete,
           contactTab: contactTab,
           onContactTab: (tab) => setContactTab(tab),
           credentials: selectedCredentials,
@@ -398,7 +394,7 @@ export default function DirectorioPage() {
           mode: editorMode,
           draft,
           files: [],
-          readOnly: !(editorMode === "new" ? canCreate : canUpdate),
+          readOnly: false,
           onChange: setDraft,
           onFiles: () => {},
           onClose: () => setIsEditorOpen(false),
@@ -453,7 +449,7 @@ export default function DirectorioPage() {
         credentialsEditor={{
           open: isCredentialsOpen,
           draft: credentialsDraft,
-          readOnly: true,
+          readOnly: false,
           showPassword: showPassword,
           onToggle: () => setShowPassword((v) => !v),
           onChange: (newDraft) => setCredentialsDraft(newDraft),
