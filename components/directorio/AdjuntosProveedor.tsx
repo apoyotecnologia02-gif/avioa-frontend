@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Attachment, FileActions } from "./types";
+import { useState, useEffect } from "react"
+import { api } from "@/lib/axios";
 interface Props extends FileActions {
   files: Attachment[];
   readOnly: boolean;
@@ -15,6 +17,17 @@ const size = (bytes: number) =>
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 export function AdjuntosProveedor(p: Props) {
+  const [perms, setPerms] = useState<{
+    canEdit: boolean;
+    canDelete: boolean;
+  } | null>(null);
+  
+  useEffect(() => {
+    api.get("/directorio/can-see-credentials")
+      .then(({ data }) => setPerms({ canEdit: data.canEdit, canDelete: data.canDelete }))
+      .catch(() => setPerms({ canEdit: false, canDelete: false }));
+  }, []);
+
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
@@ -84,6 +97,7 @@ export function AdjuntosProveedor(p: Props) {
                         {size(file.size)}
                       </span>
                     </Button>
+                    {perms?.canDelete && (
                     <Button
                       size="icon"
                       variant="ghost"
@@ -93,6 +107,7 @@ export function AdjuntosProveedor(p: Props) {
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
+                    )}
                   </div>
                 </div>
               );

@@ -16,6 +16,9 @@ import type { Attachment, Credentials, FileActions, Lead } from "./types";
 import { statusTone, whatsappUrl, websiteUrl, localDay } from "./selectors";
 import { AccesosProveedor } from "./AccesosProveedor";
 import { AdjuntosProveedor } from "./AdjuntosProveedor";
+import {  useEffect, useState } from "react"
+import { api } from "@/lib/axios";
+
 interface Props {
   provider: Lead | null;
   readOnly: boolean;
@@ -48,6 +51,18 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 export function TarjetaProveedor(p: Props) {
+
+const [perms, setPerms] = useState<{
+  canEdit: boolean;
+  canDelete: boolean;
+} | null>(null);
+
+useEffect(() => {
+  api.get("/directorio/can-see-credentials")
+    .then(({ data }) => setPerms({ canEdit: data.canEdit, canDelete: data.canDelete }))
+    .catch(() => setPerms({ canEdit: false, canDelete: false }));
+}, []);
+
   const r = p.provider;
   if (!r)
     return (
@@ -80,6 +95,7 @@ export function TarjetaProveedor(p: Props) {
           {r.address && <p className="text-sm">Dirección: {r.address}</p>}
           {r.nit && <p className="text-sm">NIT: {r.nit}</p>}
         </div>
+        {perms?.canEdit && (
         <Button
           size="icon"
           variant="outline"
@@ -89,6 +105,7 @@ export function TarjetaProveedor(p: Props) {
         >
           <Pencil className="h-4 w-4" />
         </Button>
+        )}
       </header>
       <Button
         className="w-full"
@@ -291,6 +308,7 @@ export function TarjetaProveedor(p: Props) {
             </a>
           </Button>
         )}
+        {perms?.canDelete && (
         <Button
           variant="outline"
           size="icon"
@@ -300,6 +318,7 @@ export function TarjetaProveedor(p: Props) {
         >
           <Trash2 className="h-4 w-4" />
         </Button>
+        )}
       </footer>
     </aside>
   );
