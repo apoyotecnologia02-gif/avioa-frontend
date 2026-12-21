@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 import { Cake, PartyPopper, X } from "lucide-react";
 import { Button } from "../ui/button";
 import { FeedPost } from "@/types/feed.types";
+import { getRecognizedUsers } from "@/lib/feed-recognition";
 import { useFeedSocketContext } from "../providers/FeedSocketContext";
 
 interface BirthdayStatus {
@@ -84,7 +85,8 @@ export function BirthdayCelebrationModal() {
 
     const handle = (post: FeedPost) => {
       if (post.type !== "BIRTHDAY") return;
-      if (post.recognizedUser?.userId !== currentUserId) return;
+      const celebrant = getRecognizedUsers(post)[0];
+      if (!celebrant || celebrant.userId !== currentUserId) return;
       if (firedRef.current) return;
 
       firedRef.current = true;
@@ -92,7 +94,7 @@ export function BirthdayCelebrationModal() {
       setStatus({
         isBirthday: true,
         alreadySeen: false,
-        firstName: post.recognizedUser.name.split(" ")[0],
+        firstName: celebrant.name.split(" ")[0],
         feedPostId: post.feedPostId,
       });
 

@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     const data = await parseResponseData(response);
 
     if (!response.ok) {
-      return NextResponse.json(JSON.stringify(data), {
+      return NextResponse.json(data, {
         status: response.status,
       });
     }
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     const data = await parseResponseData(response);
 
     if (!response.ok) {
-      return NextResponse.json(JSON.stringify(data), {
+      return NextResponse.json(data, {
         status: response.status,
       });
     }
