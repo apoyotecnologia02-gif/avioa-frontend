@@ -1,13 +1,15 @@
 import { api } from "@/lib/axios";
+import { normalizeFeedPost, uniqueIds } from "@/lib/feed-recognition";
 import {
   Birthday,
   CommentDeletedSocketPayload,
   CommentSocketPayload,
-  CreateAttachmentInput,
+  CreatePostInput,
   FeedComment,
   FeedPost,
   ReactionSocketPayload,
   ReactionType,
+  UpdatePostInput,
 } from "@/types/feed.types";
 import { create } from "zustand";
 
@@ -23,13 +25,8 @@ interface FeedState {
   fetchMore: () => Promise<void>;
   fetchBirthdays: () => Promise<void>;
 
-  createPost: (data: {
-    content: string;
-    type: string;
-    images?: string[];
-    recognizedUserId?: string;
-    attachments?: CreateAttachmentInput[];
-  }) => Promise<void>;
+  createPost: (data: CreatePostInput) => Promise<FeedPost>;
+  updatePost: (postId: string, data: UpdatePostInput) => Promise<FeedPost>;
   react: (postId: string, type: ReactionType) => Promise<void>;
   unreact: (postId: string) => Promise<void>;
   addComment: (
@@ -175,8 +172,14 @@ export const useFeedStore = create<FeedState>((set, get) => ({
       const url = `/feed?limit=10${!reset && cursor ? `&cursor=${cursor}` : ""}`;
       const { data } = await api.get(url, { skip401Redirect: true });
 
+      const normalizedPosts = Array.isArray(data.posts)
+        ? (data.posts as FeedPost[]).map(normalizeFeedPost)
+        : [];
+
       set({
-        posts: reset ? data.posts : mergeUniquePosts(get().posts, data.posts),
+        posts: reset
+          ? normalizedPosts
+          : mergeUniquePosts(get().posts, normalizedPosts),
         hasMore: data.hasMore,
         cursor: data.nextCursor,
         isLoading: false,
@@ -196,8 +199,12 @@ export const useFeedStore = create<FeedState>((set, get) => ({
       const url = `/feed?limit=10${cursor ? `&cursor=${cursor}` : ""}`;
       const { data } = await api.get(url, { skip401Redirect: true });
 
+      const normalizedPosts = Array.isArray(data.posts)
+        ? (data.posts as FeedPost[]).map(normalizeFeedPost)
+        : [];
+
       set((state) => ({
-        posts: mergeUniquePosts(state.posts, data.posts),
+        posts: mergeUniquePosts(state.posts, normalizedPosts),
         hasMore: data.hasMore,
         cursor: data.nextCursor,
         isLoadingMore: false,
@@ -220,11 +227,49 @@ export const useFeedStore = create<FeedState>((set, get) => ({
   },
 
   // ---------------- POSTS ----------------
-  createPost: async (payload) => {
-    const { data } = await api.post("/feed", payload, {
+  createPost: async (input) => {
+    const payload: CreatePostInput = {
+      type: input.type,
+      content: input.content,
+    };
+
+    if (input.type === "RECOGNITION" && input.recognizedUserIds?.length) {
+      payload.recognizedUserIds = uniqueIds(input.recognizedUserIds);
+    }
+
+    if (input.attachments?.length) {
+      payload.attachments = input.attachments;
+    }
+
+    const { data } = await api.post<FeedPost>("/feed", payload, {
       skip401Redirect: true,
     });
-    set((state) => ({ posts: insertPostIfNew(state.posts, data) }));
+    const normalized = normalizeFeedPost(data);
+    set((state) => ({ posts: insertPostIfNew(state.posts, normalized) }));
+    return normalized;
+  },
+
+  updatePost: async (postId, input) => {
+    const payload: UpdatePostInput = {};
+
+    if (input.content !== undefined) {
+      payload.content = input.content;
+    }
+
+    if (input.recognizedUserIds !== undefined) {
+      payload.recognizedUserIds = uniqueIds(input.recognizedUserIds);
+    }
+
+    if (input.attachments !== undefined) {
+      payload.attachments = input.attachments;
+    }
+
+    const { data } = await api.patch<FeedPost>(`/feed/${postId}`, payload, {
+      skip401Redirect: true,
+    });
+    const normalized = normalizeFeedPost(data);
+    set((state) => ({ posts: insertPostIfNew(state.posts, normalized) }));
+    return normalized;
   },
 
   removePost: async (postId) => {
@@ -389,15 +434,18 @@ export const useFeedStore = create<FeedState>((set, get) => ({
   // ---------------- SOCKETS ----------------
   upsertPost: (post) =>
     set((state) => {
-      const exists = state.posts.some((p) => p.feedPostId === post.feedPostId);
+      const normalized = normalizeFeedPost(post);
+      const exists = state.posts.some(
+        (p) => p.feedPostId === normalized.feedPostId,
+      );
       if (exists) {
         return {
           posts: state.posts.map((p) =>
-            p.feedPostId === post.feedPostId ? post : p,
+            p.feedPostId === normalized.feedPostId ? normalized : p,
           ),
         };
       }
-      return { posts: [post, ...state.posts] };
+      return { posts: [normalized, ...state.posts] };
     }),
 
   receivePostDeleted: (postId) =>

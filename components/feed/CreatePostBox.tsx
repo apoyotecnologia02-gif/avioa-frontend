@@ -14,11 +14,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { FeedAuthor, FeedPostType } from "@/types/feed.types";
+import type {
+  CreatePostInput,
+  FeedAuthor,
+  FeedPostType,
+} from "@/types/feed.types";
 import { useAuthStore } from "@/store/authStore";
 import { useFeedStore } from "@/store/feedStore";
 import { POST_TYPE_LABELS } from "@/lib/feed-reactions";
-import { RecognitionUserPicker } from "./RecognitionUserPicket";
+import { uniqueIds } from "@/lib/feed-recognition";
+import {
+  RecognitionUserPicker,
+  RecognizedUserChips,
+} from "./RecognitionUserPicket";
 import { RichTextEditor } from "./RichTextEditor";
 import { useAttachmentUpload } from "@/hooks/useAttachmentUpload";
 import { AttachmentPicker } from "./AttachmentPicker";
@@ -30,7 +38,7 @@ export function CreatePostBox() {
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState("");
   const [type, setType] = useState<FeedPostType>("PUBLICATION");
-  const [recognizedUser, setRecognizedUser] = useState<FeedAuthor | null>(null);
+  const [recognizedUsers, setRecognizedUsers] = useState<FeedAuthor[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const attachments = useAttachmentUpload();
@@ -41,11 +49,12 @@ export function CreatePostBox() {
     .replace(/&nbsp;/g, " ")
     .trim();
 
-  const hasContent = plainText.length > 0 || attachments.items.length;
+  const hasContent = plainText.length > 0 || attachments.items.length > 0;
+  const recognizedUserIds = uniqueIds(recognizedUsers.map((u) => u.userId));
 
   const canSubmit =
     hasContent &&
-    (!isRecognition || !!recognizedUser) &&
+    (!isRecognition || recognizedUserIds.length > 0) &&
     !attachments.isUploading &&
     !attachments.hasErrors &&
     !submitting;
@@ -53,22 +62,30 @@ export function CreatePostBox() {
   const reset = () => {
     setContent("");
     setType("PUBLICATION");
-    setRecognizedUser(null);
+    setRecognizedUsers([]);
     attachments.reset();
     setOpen(false);
   };
 
   const handleSubmit = async () => {
+    if (isRecognition && recognizedUserIds.length === 0) {
+      toast.error("Debes indicar a quién reconoces");
+      return;
+    }
     if (!canSubmit) return;
+
     setSubmitting(true);
     try {
       const payloadAttachments = attachments.toPayload();
-      await createPost({
+      const payload: CreatePostInput = {
         type,
         content: content.trim(),
-        recognizedUserId: isRecognition ? recognizedUser!.userId : undefined,
-        attachments: payloadAttachments.length ? payloadAttachments : undefined,
-      });
+        ...(isRecognition ? { recognizedUserIds } : {}),
+        ...(payloadAttachments.length
+          ? { attachments: payloadAttachments }
+          : {}),
+      };
+      await createPost(payload);
       reset();
       toast.success("¡Publicado!");
     } catch (error) {
@@ -126,12 +143,45 @@ export function CreatePostBox() {
                 disabled={submitting}
               />
 
+              {isRecognition && (
+                <div className="space-y-2 rounded-xl border border-amber-200/60 bg-amber-50/40 p-3 dark:border-amber-900/40 dark:bg-amber-950/15">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                      🏆 Colaboradores reconocidos
+                    </p>
+                    {recognizedUsers.length === 0 && (
+                      <p className="text-[11px] text-amber-700/90 dark:text-amber-400/90">
+                        Selecciona al menos uno
+                      </p>
+                    )}
+                  </div>
+                  <RecognitionUserPicker
+                    value={recognizedUsers}
+                    onChange={setRecognizedUsers}
+                    disabled={submitting}
+                    showChips={false}
+                    placeholder="Buscar y agregar colaboradores"
+                  />
+                  {recognizedUsers.length > 0 && (
+                    <RecognizedUserChips
+                      users={recognizedUsers}
+                      onRemove={(userId) =>
+                        setRecognizedUsers((prev) =>
+                          prev.filter((u) => u.userId !== userId),
+                        )
+                      }
+                      disabled={submitting}
+                    />
+                  )}
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
                 <Select
                   value={type}
                   onValueChange={(v) => {
                     setType(v as FeedPostType);
-                    if (v !== "RECOGNITION") setRecognizedUser(null);
+                    if (v !== "RECOGNITION") setRecognizedUsers([]);
                   }}
                 >
                   <SelectTrigger className="h-9 w-full rounded-full border-border/60 bg-muted/40 px-4 text-xs font-medium sm:w-[190px]">
@@ -145,15 +195,6 @@ export function CreatePostBox() {
                     ))}
                   </SelectContent>
                 </Select>
-
-                {isRecognition && (
-                  <div className="min-w-0 flex-1 sm:flex-initial">
-                    <RecognitionUserPicker
-                      value={recognizedUser}
-                      onChange={setRecognizedUser}
-                    />
-                  </div>
-                )}
 
                 {/* <button
                   type="button"

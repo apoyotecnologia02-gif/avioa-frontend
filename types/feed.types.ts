@@ -38,7 +38,7 @@ export interface FeedAuthor {
   userId: string;
   name: string;
   avatarUrl: string | null;
-  role: string;
+  role?: string;
 }
 
 export interface FeedComment {
@@ -61,6 +61,7 @@ export interface FeedPost {
   // images: string[];
   pinned: boolean;
   author: FeedAuthor;
+  recognizedUsers: FeedAuthor[];
   recognizedUser: FeedAuthor | null;
   reactionsCount: number;
   reactionsSummary: Partial<Record<ReactionType, number>>;
@@ -105,6 +106,12 @@ export interface CommentDeletedSocketPayload {
 export interface CreatePostInput {
   type: FeedPostType;
   content: string;
-  recognizedUserId?: string;
+  recognizedUserIds?: string[];
+  attachments?: CreateAttachmentInput[];
+}
+
+export interface UpdatePostInput {
+  content?: string;
+  recognizedUserIds?: string[];
   attachments?: CreateAttachmentInput[];
 }
