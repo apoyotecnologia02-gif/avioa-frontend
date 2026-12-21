@@ -108,12 +108,23 @@ const post = <T,>(url: string, body: unknown) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+
 export default function AuxiliaryDashboard({
   canAdminBlocks = false,
   documentsOnly = false,
+  initialTab = "documents",
 }: {
   canAdminBlocks?: boolean;
   documentsOnly?: boolean;
+  initialTab?:
+    | "documents"
+    | "voucher"
+    | "history"
+    | "passwords"
+    | "transfers"
+    | "quick"
+    | "flights"
+    | "transferRequests";
 }) {
   const [tab, setTab] = useState<
       | "documents"
@@ -124,7 +135,7 @@ export default function AuxiliaryDashboard({
       | "quick"
       | "flights"
       | "transferRequests"
-    >("documents"),
+    >(initialTab),
     [meta, setMeta] = useState<Meta | null>(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -137,7 +148,9 @@ export default function AuxiliaryDashboard({
     [voucherQuery, setVoucherQuery] = useState(""),
     [avi, setAvi] = useState(""),
     [hotels, setHotels] = useState<HotelResult[]>([]);
-  const [transferRequestOpened, setTransferRequestOpened] = useState(false);
+  const [transferRequestOpened, setTransferRequestOpened] = useState(
+    initialTab === "transferRequests",
+  );
   const [readDocuments, setReadDocuments] = useState<AuxDocument[]>([]);
   const [uploadProgress, setUploadProgress] = useState(""),
     [documents, setDocuments] = useState<AuxDocument[]>([]),
@@ -718,7 +731,7 @@ export default function AuxiliaryDashboard({
           }}
           className="mb-5"
         >
-          <TabsList
+          {/* <TabsList
             aria-label="Secciones de Auxiliares"
             className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-border bg-muted/50 p-1 xl:w-fit xl:flex-wrap"
           >
@@ -778,7 +791,7 @@ export default function AuxiliaryDashboard({
                 <span className="hidden xl:inline">{t.label}</span>
               </TabsTrigger>
             ))}
-          </TabsList>
+          </TabsList> */}
           <p className="m-0 px-1 text-xs text-muted-foreground xl:hidden">
             Desliza horizontalmente para ver todas las secciones.
           </p>

@@ -330,8 +330,32 @@ export const NAV_SECTIONS: NavSection[] = [
         module: "AUXILIARY",
         items: [
           {
-            href: "/auxiliares",
-            label: "Auxiliares operativos",
+            href: "/auxiliares/pasajeros",
+            label: "Transcribir pasajeros",
+          },
+          {
+            href: "/auxiliares/hotel",
+            label: "Voucher de hotel",
+          },
+          {
+            href: "/auxiliares/traslados",
+            label: "Voucher de traslados",
+          },
+          {
+            href: "/auxiliares/traslados/solicitud",
+            label: "Solicitud de traslados",
+          },
+          {
+            href: "/auxiliares/vuelos",
+            label: "Itinerarios de vuelos",
+          },
+          {
+            href: "/auxiliares/guardados",
+            label: "Vouchers guardados",
+          },
+          {
+            href: "/auxiliares/respuestas",
+            label: "Respuestas rápidas",
           },
         ],
       },
