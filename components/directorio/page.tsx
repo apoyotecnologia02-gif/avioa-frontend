@@ -9,6 +9,7 @@ import { downloadDirectoryCsv } from "./export-csv";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { api } from "@/lib/axios";
+import { useAuthStore } from "@/store/authStore";
 import {
   Dialog,
   DialogContent,
@@ -64,6 +65,15 @@ export default function DirectorioPage() {
     date: "Todos",
   });
 
+  const user = useAuthStore((s) => s.user);
+
+  const canSeeCredentials =
+    user?.modulePermissions?.some(
+      (permission) =>
+        permission.module === "DIRECTORY" &&
+        permission.actions?.includes("password"),
+    ) ?? false;
+
   const [selected, setSelected] = useState<Lead | null>(null);
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -87,7 +97,6 @@ export default function DirectorioPage() {
   const [importSheetNames, setImportSheetNames] = useState<string[]>([]);
   const [importSheetName, setImportSheetName] = useState("");
   const [importResult, setImportResult] = useState<any>(null);
-
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [contactTab, setContactTab] = useState<"commercial" | "emergency">(
     "commercial",
@@ -99,15 +108,6 @@ export default function DirectorioPage() {
     password: "",
   });
 
-  const [selectedCredentials, setSelectedCredentials] = useState({
-    portalUrl: "",
-    email: "",
-    password: "",
-  });
-
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Cargar adjuntos al seleccionar un proveedor
   useEffect(() => {
     if (!selected) {
       setAttachments([]);
@@ -119,10 +119,8 @@ export default function DirectorioPage() {
       .catch(() => setAttachments([]));
   }, [selected]);
 
-  // Cargar credenciales al seleccionar un proveedor
-  // (el backend valida el permiso; si no tiene, devolverá 403 y lo tratamos como vacío)
   useEffect(() => {
-    if (!selected) {
+    if (!selected || !canSeeCredentials) {
       setSelectedCredentials({ portalUrl: "", email: "", password: "" });
       return;
     }
@@ -132,7 +130,13 @@ export default function DirectorioPage() {
       .catch(() =>
         setSelectedCredentials({ portalUrl: "", email: "", password: "" }),
       );
-  }, [selected]);
+  }, [selected, canSeeCredentials]);
+
+  const [selectedCredentials, setSelectedCredentials] = useState({
+    portalUrl: "",
+    email: "",
+    password: "",
+  });
 
   const openCredentials = async (providerId: string) => {
     try {
@@ -165,76 +169,77 @@ export default function DirectorioPage() {
     }
   };
 
-  const handleReadFile = async (file: File) => {
-    setImportBusy(true);
-    setImportError("");
-    setImportFilename(file.name);
+  const [showPassword, setShowPassword] = useState(false);
 
-    try {
-      if (file.name.endsWith(".json")) {
-        const text = await file.text();
-        const json = JSON.parse(text);
-        const providers = json.proveedores || json;
+const handleReadFile = async (file: File) => {
+  setImportBusy(true);
+  setImportError("");
+  setImportFilename(file.name);
 
-        if (!Array.isArray(providers)) {
-          throw new Error("El JSON debe contener un arreglo de proveedores.");
-        }
+  try {
 
-        const rows = providers.map((p: any) => ({
-          id: p.id || undefined,
-          company: p.company || "",
-          nit: p.nit || "",
-          country: p.country || "",
-          category: p.category || "Otro",
-          contact: p.contact || "",
-          role: p.role || "",
-          email: p.email || "",
-          phone: p.phone || "",
-          whatsapp: p.whatsapp || "",
-          website: p.website || "",
-          connectivity: p.connectivity || "",
-          commercialConditions: p.commercialConditions || "",
-          tc: p.tc || "Por evaluar",
-          status: p.status || "En proceso",
-          priority: p.priority || "Media",
-          nextAction: p.nextAction || "",
-          nextActionDate: p.nextActionDate || "",
-          notes: p.notes || "",
-          paymentMethods: p.paymentMethods || "",
-          creditAvailable: p.creditAvailable || "Por confirmar",
-          creditAmount: p.creditAmount || "",
-          emergencyEmail: p.emergencyEmail || "",
-          emergencyPhone: p.emergencyPhone || "",
-          emergencyWhatsapp: p.emergencyWhatsapp || "",
-          emergencyAdditional: p.emergencyAdditional || "",
-          address: p.address || "",
-        }));
-
-        setImportRows(rows);
-        setImportChosen(rows.map(() => true));
-      } else {
-        const data = await file.arrayBuffer();
-        const workbook = XLSX.read(data, { type: "array" });
-        const firstSheet = workbook.SheetNames[0];
-        setImportSheetNames(workbook.SheetNames);
-        setImportSheetName(firstSheet);
-        const worksheet = workbook.Sheets[firstSheet];
-        const matrix = XLSX.utils.sheet_to_json(worksheet, {
-          header: 1,
-          blankrows: false,
-          defval: "",
-        }) as unknown[][];
-        const rows = contactsFromMatrix(matrix);
-        setImportRows(rows);
-        setImportChosen(rows.map(() => true));
+    if (file.name.endsWith(".json")) {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      const providers = json.proveedores || json; 
+      
+      if (!Array.isArray(providers)) {
+        throw new Error("El JSON debe contener un arreglo de proveedores.");
       }
-    } catch (e: any) {
-      setImportError(e.message || "Error al leer el archivo");
-      setImportRows([]);
-    } finally {
-      setImportBusy(false);
+
+
+      const rows = providers.map((p: any) => ({
+        id: p.id || undefined,
+        company: p.company || "",
+        nit: p.nit || "",
+        country: p.country || "",
+        category: p.category || "Otro",
+        contact: p.contact || "",
+        role: p.role || "",
+        email: p.email || "",
+        phone: p.phone || "",
+        whatsapp: p.whatsapp || "",
+        website: p.website || "",
+        connectivity: p.connectivity || "",
+        commercialConditions: p.commercialConditions || "",
+        tc: p.tc || "Por evaluar",
+        status: p.status || "En proceso",
+        priority: p.priority || "Media",
+        nextAction: p.nextAction || "",
+        nextActionDate: p.nextActionDate || "",
+        notes: p.notes || "",
+        paymentMethods: p.paymentMethods || "",
+        creditAvailable: p.creditAvailable || "Por confirmar",
+        creditAmount: p.creditAmount || "",
+        emergencyEmail: p.emergencyEmail || "",
+        emergencyPhone: p.emergencyPhone || "",
+        emergencyWhatsapp: p.emergencyWhatsapp || "",
+        emergencyAdditional: p.emergencyAdditional || "",
+        address: p.address || "",
+      }));
+
+      setImportRows(rows);
+      setImportChosen(rows.map(() => true));
+    } else {
+      // Es Excel/CSV, seguimos con XLSX como antes
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: "array" });
+      const firstSheet = workbook.SheetNames[0];
+      setImportSheetNames(workbook.SheetNames);
+      setImportSheetName(firstSheet);
+      const worksheet = workbook.Sheets[firstSheet];
+      const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: "" }) as unknown[][];
+      const rows = contactsFromMatrix(matrix);
+      setImportRows(rows);
+      setImportChosen(rows.map(() => true));
     }
-  };
+  } catch (e: any) {
+    setImportError(e.message || "Error al leer el archivo");
+    setImportRows([]);
+  } finally {
+    setImportBusy(false);
+  }
+};
 
   const handleImportSave = async () => {
     setImportBusy(true);
@@ -290,6 +295,7 @@ export default function DirectorioPage() {
   const handleEdit = (lead: Lead) => {
     setEditorMode("edit");
     setDraft(lead);
+    console.log("Editing lead:", lead.id);
     setIsEditorOpen(true);
   };
 
@@ -333,6 +339,7 @@ export default function DirectorioPage() {
         leads={leads}
         visible={visible}
         selected={selected}
+        canSeeCredentials={canSeeCredentials}
         filters={filters}
         countries={Array.from(new Set(leads.map((l) => l.country))).filter(
           Boolean,
@@ -369,7 +376,9 @@ export default function DirectorioPage() {
           showPassword: showPassword,
           onTogglePassword: () => setShowPassword((v) => !v),
           onEditCredentials: () => {
-            if (selected) openCredentials(selected.id);
+            if (selected && canSeeCredentials) {
+              openCredentials(selected.id);
+            }
           },
           files: attachments,
           fileActions: {
@@ -466,6 +475,7 @@ export default function DirectorioPage() {
               );
               toast.success("Accesos guardados");
               setIsCredentialsOpen(false);
+
               await openCredentials(selected.id);
             } catch {
               toast.error("Error al guardar accesos");
