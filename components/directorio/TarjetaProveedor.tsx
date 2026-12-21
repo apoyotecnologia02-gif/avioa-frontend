@@ -34,9 +34,6 @@ interface Props {
   onEdit: (lead: Lead) => void;
   onRemove: (lead: Lead) => void;
   onCompose: (lead: Lead) => void;
-  canSeeCredentials: boolean;
-  canUpdate: boolean;
-  canDelete: boolean;
 }
 function Info({ label, value }: { label: string; value: string }) {
   return (
@@ -101,8 +98,6 @@ export function TarjetaProveedor(p: Props) {
         <Mail className="mr-2 h-4 w-4" />
         Redactar correo a este proveedor
       </Button>
-
-      {p.canSeeCredentials && (
         <AccesosProveedor
           credentials={p.credentials}
           showPassword={p.showPassword}
@@ -110,7 +105,6 @@ export function TarjetaProveedor(p: Props) {
           onToggle={p.onTogglePassword}
           onEdit={p.onEditCredentials}
         />
-      )}
       <Card>
         <CardContent className="p-4">
           <Tabs

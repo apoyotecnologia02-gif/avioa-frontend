@@ -1,7 +1,12 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, Globe2, KeyRound, Mail, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { api } from "@/lib/axios";
 import type { Credentials } from "./types";
+
 interface Props {
   credentials: Credentials;
   showPassword: boolean;
@@ -9,8 +14,24 @@ interface Props {
   onToggle: () => void;
   onEdit: () => void;
 }
+
 export function AccesosProveedor(p: Props) {
+  const [canSee, setCanSee] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api.get<{ canSee: boolean }>("/directorio/can-see-credentials")
+      .then(({ data }) => setCanSee(data.canSee))
+      .catch(() => setCanSee(false));
+  }, []);
+
+  // Mientras carga, no mostramos nada (o un skeleton)
+  if (canSee === null) return null;
+
+  // Si no tiene permiso, no se muestra nada
+  if (!canSee) return null;
+
   const c = p.credentials;
+
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
@@ -60,16 +81,10 @@ export function AccesosProveedor(p: Props) {
                 <Button
                   size="icon"
                   variant="ghost"
-                  aria-label={
-                    p.showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                  }
+                  aria-label={p.showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                   onClick={p.onToggle}
                 >
-                  {p.showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
+                  {p.showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
               </div>
             )}
