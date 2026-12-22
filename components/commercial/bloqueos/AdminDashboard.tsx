@@ -111,8 +111,11 @@ const formatStamp = (value: string | null): string => {
   if (!value || !Number.isFinite(Date.parse(value))) return "Sin registro";
   return new Intl.DateTimeFormat("es-CO", {
     timeZone: "America/Bogota",
-    dateStyle: "short",
-    timeStyle: "short",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(new Date(value));
 };
 

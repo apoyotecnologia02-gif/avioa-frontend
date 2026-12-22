@@ -47,6 +47,8 @@ import ManualReservationEditor from "./ManualReservationEditor";
 import AdminDashboard from "./AdminDashboard";
 import { useAuth } from "@/hooks/useAuth";
 import { hasModuleAccess, hasModuleAction } from "@/lib/permissions";
+import { formatFlightDate } from "@/lib/flight-blockings/dates";
+import { FlightBlockingDateFilter } from "./FlightBlockingDateFilter";
 
 export function FlightBlockingsDashboard({
   control = false,
@@ -363,6 +365,11 @@ export function FlightBlockingsDashboard({
               </Button>
             </div>
           )}
+          <FlightBlockingDateFilter
+            from={h.filters.departureFrom || ""}
+            to={h.filters.departureTo || ""}
+            onChange={h.patchFilters}
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -396,7 +403,7 @@ export function FlightBlockingsDashboard({
                         Ida
                       </span>
                       <span className="font-medium">
-                        {b.departDate} <br /> {b.departTime}
+                        {formatFlightDate(b.departDate)} <br /> {b.departTime}
                       </span>
                     </div>
                     <div className="flex flex-col text-right">
@@ -404,7 +411,7 @@ export function FlightBlockingsDashboard({
                         Regreso
                       </span>
                       <span className="font-medium">
-                        {b.returnDate} <br /> {b.returnTime}
+                        {formatFlightDate(b.returnDate)} <br /> {b.returnTime}
                       </span>
                     </div>
                   </div>
@@ -493,8 +500,8 @@ export function FlightBlockingsDashboard({
                       </p>
                       {h.canAdmin && (
                         <p>
-                          Pago: {b.paymentDue || "Pendiente"} · Datos:{" "}
-                          {b.namesDue || "Pendiente"}
+                          Pago: {formatFlightDate(b.paymentDue, "Pendiente")} · Datos:{" "}
+                          {formatFlightDate(b.namesDue, "Pendiente")}
                         </p>
                       )}
                       <div className="space-y-2 rounded-md border-l-2 border-primary/40 bg-muted/40 px-3 py-2">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { matchesFlightDateRange } from "@/lib/flight-blockings/dates";
 import type {
   AdminBlock,
   Block,
@@ -124,6 +125,8 @@ function relatedToBlock(
 }
 const initialFilters = (control: boolean): Filters => ({
   search: "",
+  departureFrom: "",
+  departureTo: "",
   allDates: false,
   selected: null,
   destination: "",
@@ -833,6 +836,11 @@ export function useFlightBlockings(options: UseFlightBlockingsOptions = {}) {
     const blocks = periodBlocks
       .filter(
         (block) =>
+          matchesFlightDateRange(
+            block.departDate,
+            filters.departureFrom,
+            filters.departureTo,
+          ) &&
           (!filters.destination ||
             blockDestination(block) === filters.destination) &&
           (!filters.nights || String(blockNights(block)) === filters.nights) &&
