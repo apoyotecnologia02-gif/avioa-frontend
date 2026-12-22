@@ -192,18 +192,23 @@ export default function AdminsPage() {
     return [];
   }, [selection, users]);
 
-  const bulkTargetIds = bulkTargets.map((user) => user.userId).sort();
-  const { isFetching: loadingBulkPerms, isError: bulkPermsError } = useQuery({
+   const bulkTargetIds = bulkTargets.map((user) => user.userId).sort();
+  const {
+    data: bulkPermsData,
+    isFetching: loadingBulkPerms,
+    isError: bulkPermsError,
+  } = useQuery({
     queryKey: ["bulk-user-permissions", bulkTargetIds],
     enabled: dialogOpen && isBulkMode && bulkTargetIds.length > 0,
     queryFn: async () => {
-      await Promise.all(
+      const results = await Promise.all(
         bulkTargetIds.map((userId) =>
           api.get<UsersResponse>(`/admin/users/${userId}/permissions`, {
             skip401Redirect: true,
           }),
         ),
       );
+      return results;
     },
   });
 
@@ -219,9 +224,11 @@ export default function AdminsPage() {
     },
   });
 
-  useEffect(() => {
+    useEffect(() => {
     if (!dialogOpen) return;
+
     if (singleUserId && userPerms) {
+   
       setSelectedModules(new Set(userPerms.modules ?? []));
       const map = new Map<AppModuleKey, ModulePerms>();
       for (const [k, v] of Object.entries(userPerms.actions ?? {})) {
@@ -230,11 +237,35 @@ export default function AdminsPage() {
         }
       }
       setSelectedActions(map);
+    } else if (isBulkMode && bulkPermsData) {
+  
+      const allModules = new Set<AppModuleKey>();
+      const allActions = new Map<AppModuleKey, ModulePerms>();
+
+      for (const res of bulkPermsData) {
+        const data = res.data;
+        for (const m of data.modules ?? []) {
+          allModules.add(m);
+        }
+        for (const [k, v] of Object.entries(data.actions ?? {})) {
+          if (Array.isArray(v) && v.length > 0) {
+            const key = k as AppModuleKey;
+            const current =
+              allActions.get(key) ?? new Set<AppModuleAction>();
+            for (const action of v) current.add(action);
+            allActions.set(key, current);
+          }
+        }
+      }
+
+      setSelectedModules(allModules);
+      setSelectedActions(allActions);
     } else if (isBulkMode) {
+
       setSelectedModules(new Set());
       setSelectedActions(new Map());
     }
-  }, [dialogOpen, singleUserId, userPerms, isBulkMode]);
+  }, [dialogOpen, singleUserId, userPerms, isBulkMode, bulkPermsData]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
