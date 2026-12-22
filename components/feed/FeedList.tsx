@@ -41,12 +41,55 @@ export function FeedList() {
     fetchBirthdays,
   } = useFeedStore();
 
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+
   const observerTarget = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchFeed();
+    fetchFeed(true);
     fetchBirthdays();
   }, [fetchFeed, fetchBirthdays]);
+
+  const setSentinel = useCallback((node: HTMLDivElement | null) => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    sentinelRef.current = node;
+    if (!node) return;
+
+    const root = node.closest("main") as HTMLElement | null;
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return;
+        const s = useFeedStore.getState();
+        if (s.hasMore && !s.isLoadingMore && !s.isLoading) {
+          s.fetchMore();
+        }
+      },
+      {
+        root,
+        rootMargin: "600px 0px",
+        threshold: 0,
+      },
+    );
+    observerRef.current.observe(node);
+  }, []);
+
+  useEffect(() => () => observerRef.current?.disconnect(), []);
+
+  useEffect(() => {
+    if (isLoading || isLoadingMore || !hasMore) return;
+    const el = sentinelRef.current;
+    const container = el?.closest("main") as HTMLElement | null;
+    if (!el || !container) return;
+
+    const cRect = container.getBoundingClientRect();
+    const eRect = el.getBoundingClientRect();
+    if (eRect.top < cRect.bottom + 600) {
+      fetchMore();
+    }
+  }, [posts.length, isLoading, isLoadingMore, hasMore, fetchMore]);
 
   const handleObserver = useCallback(
     (entries: IntersectionObserverEntry[]) => {
@@ -72,7 +115,6 @@ export function FeedList() {
     <div className="w-full h-full overflow-hidden">
       <div className="h-full w-full">
         <div className="grid grid-cols-1 2xl:grid-cols-[minmax(240px,280px)_minmax(0,1fr)_minmax(240px,280px)] gap-4 2xl:gap-6 h-full min-h-0">
-
           {/* ===== COLUMNA IZQUIERDA — FlightDeals ===== */}
           <aside className="hidden 2xl:flex min-w-0 min-h-0 h-full flex-col">
             <div
@@ -93,26 +135,28 @@ export function FeedList() {
             )}
           >
             <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
-            <CreatePostBox />
+              <CreatePostBox />
 
-            {isLoading ? (
-              <FeedSkeleton />
-            ) : posts.length === 0 ? (
-              <EmptyState />
-            ) : (
-              <>
-                {posts.map((post) => (
-                  <PostCard key={post.feedPostId} post={post} />
-                ))}
-                <div ref={observerTarget} className="h-2" />
-                {isLoadingMore && <FeedSkeleton count={1} />}
-                {!hasMore && posts.length > 3 && (
-                  <p className="py-4 text-center text-xs text-muted-foreground">
-                    Has llegado al final del feed ✨
-                  </p>
-                )}
-              </>
-            )}
+              {isLoading && posts.length === 0 ? (
+                <FeedSkeleton />
+              ) : posts.length === 0 ? (
+                <EmptyState />
+              ) : (
+                <>
+                  {posts.map((post) => (
+                    <PostCard key={post.feedPostId} post={post} />
+                  ))}
+                  <div ref={setSentinel} className="h-2" />
+
+                  {isLoadingMore && <FeedSkeleton count={1} />}
+
+                  {!hasMore && posts.length > 3 && (
+                    <p className="py-4 text-center text-xs text-muted-foreground">
+                      Has llegado al final del feed ✨
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           </main>
 
@@ -125,7 +169,6 @@ export function FeedList() {
               <FeedQuickActions />
             </div>
           </aside>
-
         </div>
       </div>
       <FeedQuickActionsMobile />
