@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Block, ManualReservationDraft, ManualReservationInput } from '@/types/block.types';
+import { formatFlightDate } from '@/lib/flight-blockings/dates';
 
 export interface ManualReservationEditorProps {
   open: boolean;
@@ -59,7 +60,7 @@ export default function ManualReservationEditor({ open, blocks, initialBlockId =
                 <SelectTrigger id={`${idPrefix}-block`} className="w-full"><SelectValue placeholder="Selecciona un bloqueo" /></SelectTrigger>
                 <SelectContent>{blocks.map(block => (
                   <SelectItem key={block.id} value={block.id} disabled={!!block.deletedAt}>
-                    {block.code} · {block.title} · {block.departDate} · {block.available === null ? 'Por revisar' : `${block.available} cupos`}
+                    {block.code} · {block.title} · {formatFlightDate(block.departDate)} · {block.available === null ? 'Por revisar' : `${block.available} cupos`}
                   </SelectItem>
                 ))}</SelectContent>
               </Select>

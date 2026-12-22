@@ -164,6 +164,7 @@ export type EditorState =
 export interface Confirmation { title: string; message: string }
 export interface Filters {
   search: string; allDates: boolean; selected: string | null;
+  departureFrom?: string; departureTo?: string;
   destination: string; nights: string; arrival: ArrivalFilter;
   inbox: InboxFilter; related: boolean; reviewOnly: boolean;
 }

@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Block, LinkDraft, Service } from "@/types/block.types";
+import { formatFlightDate } from "@/lib/flight-blockings/dates";
 
 export interface LinkEditorProps {
   open: boolean;
@@ -53,7 +54,7 @@ export default function LinkEditor({
   // Filtro de búsqueda para los bloqueos
   const filteredBlocks = blocks.filter((block) => {
     if (!searchQuery) return true;
-    const text = `${block.code} ${block.title} ${block.departDate} ${block.returnDate}`.toLowerCase();
+    const text = `${block.code} ${block.title} ${block.departDate} ${block.returnDate} ${formatFlightDate(block.departDate)} ${formatFlightDate(block.returnDate)}`.toLowerCase();
     return text.includes(searchQuery.toLowerCase());
   });
 
@@ -146,7 +147,7 @@ export default function LinkEditor({
                           <div className="flex flex-col">
                             <span className="font-medium">{block.code} · {block.title}</span>
                             <span className="text-xs text-muted-foreground">
-                              {block.departDate} → {block.returnDate || "Sin regreso"}
+                              {formatFlightDate(block.departDate)} → {formatFlightDate(block.returnDate, "Sin regreso")}
                             </span>
                           </div>
                           {draft.blockId === block.id && (
