@@ -89,7 +89,7 @@ export function BirthdayMessageDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <Avatar className="h-12 w-12">
@@ -102,8 +102,7 @@ export function BirthdayMessageDialog({
             <div className="flex-1 min-w-0">
               <DialogTitle className="truncate">{birthday.name}</DialogTitle>
               <DialogDescription className="truncate">
-                Día {birthday.day} ·{" "}
-                {birthday.department ?? "Sin departamento"}
+                Día {birthday.day} · {birthday.department ?? "Sin departamento"}
                 {birthday.position ? ` · ${birthday.position}` : ""}
               </DialogDescription>
             </div>
@@ -160,7 +159,7 @@ export function BirthdayMessageDialog({
               value={content}
               onChange={(e) => setContent(e.target.value)}
               disabled={isLocked}
-              placeholder={`Ej: 🎂 ¡Feliz cumpleaños, {firstName}! Que este año esté lleno de éxitos.`}
+              placeholder={`Ej: 🎂 ¡Feliz cumpleaños, {name}! Que este año esté lleno de éxitos.`}
               className="min-h-[140px] resize-y font-mono text-sm"
             />
             <p className="text-xs text-muted-foreground">
