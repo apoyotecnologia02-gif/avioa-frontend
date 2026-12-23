@@ -45,10 +45,11 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { useGetAllUsers, useGetUsers } from "@/hooks/useGetUsers";
+import { useGetAllUsers } from "@/hooks/useGetUsers";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { format } from "date-fns";
+import { format, parseISO, parse } from "date-fns";
 import { es } from "date-fns/locale";
+import { formatInTimeZone } from "date-fns-tz";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -117,7 +118,12 @@ const getInitials = (name: string) => {
 const formatDate = (date?: string) => {
   if (!date) return null;
   try {
-    return format(new Date(date), "dd 'de' MMMM 'de' yyyy", { locale: es });
+    // return format(new Date(date), "dd 'de' MMMM 'de' yyyy", { locale: es });
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? parse(date, "yyyy-MM-dd", new Date())
+      : parseISO(date);
+
+    return format(parsed, "dd 'de' MMMM 'de' yyyy", { locale: es });
   } catch {
     return date;
   }
@@ -247,7 +253,12 @@ function UserDetailModal({
           <InfoField
             icon={Calendar}
             label="Fecha de ingreso"
-            value={formatDate(user.startDate)}
+            value={formatInTimeZone(
+              user.startDate as string,
+              "UTC",
+              "dd 'de' MMMM 'de' yyyy",
+              { locale: es },
+            )}
           />
           <InfoField
             icon={FileText}
@@ -281,7 +292,12 @@ function UserDetailModal({
               <InfoField
                 icon={Calendar}
                 label="Fecha de nacimiento"
-                value={formatDate(user.birthDate)}
+                value={formatInTimeZone(
+                  user.birthDate as string,
+                  "UTC",
+                  "dd 'de' MMMM 'de' yyyy",
+                  { locale: es },
+                )}
               />
             </div>
           </>
