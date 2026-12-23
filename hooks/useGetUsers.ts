@@ -20,3 +20,13 @@ export function useGetUsersForNomina() {
     },
   });
 }
+
+export function useGetAllUsers() {
+  return useQuery({
+    queryKey: ["all-users"],
+    queryFn: async () => {
+      const { data } = await api.get("/admin/users/all");
+      return data;
+    },
+  });
+}
