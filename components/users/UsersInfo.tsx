@@ -45,7 +45,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { useGetUsers } from "@/hooks/useGetUsers";
+import { useGetAllUsers, useGetUsers } from "@/hooks/useGetUsers";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -73,8 +73,8 @@ interface User {
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   emergencyContactRel?: string;
-  leaderName?: string;    
-  managerName?: string;     
+  leaderName?: string;
+  managerName?: string;
 }
 
 // Traducción de roles para mostrar
@@ -221,7 +221,11 @@ function UserDetailModal({
           <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-2">
             Información de contacto
           </h4>
-          <InfoField icon={Mail} label="Correo electrónico" value={user.email} />
+          <InfoField
+            icon={Mail}
+            label="Correo electrónico"
+            value={user.email}
+          />
           <InfoField icon={Phone} label="Teléfono" value={user.phone} />
           <InfoField icon={MapPin} label="Dirección" value={user.address} />
         </div>
@@ -255,7 +259,7 @@ function UserDetailModal({
         </div>
 
         {/* Información personal */}
-        {(
+        {
           // user.birthDate ||
           // user.documentType) && (
           <>
@@ -281,7 +285,7 @@ function UserDetailModal({
               />
             </div>
           </>
-        )}
+        }
 
         {/* Contacto de emergencia */}
         {hasEmergencyContact && (
@@ -321,7 +325,7 @@ export function UsersInfo() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { data: users, isLoading, isError, error } = useGetUsers();
+  const { data: users, isLoading, isError, error } = useGetAllUsers();
 
   const filteredUsers = useMemo(() => {
     if (!users) return [];
@@ -610,10 +614,7 @@ export function UsersInfo() {
                       </Avatar>
                       <div className="flex-1 min-w-0">
                         <p className="font-medium">{user.name}</p>
-                        <Badge
-                          variant="secondary"
-                          className="font-normal mt-1"
-                        >
+                        <Badge variant="secondary" className="font-normal mt-1">
                           {ROLE_LABELS[user.role] || user.role}
                         </Badge>
                         <div className="mt-3 space-y-1 text-sm">
