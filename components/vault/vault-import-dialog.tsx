@@ -1,4 +1,5 @@
 "use client";
+import { useAreas } from "@/hooks/useAreas";
 
 import { useMemo, useState, type ChangeEvent } from "react";
 import { Upload } from "lucide-react";
@@ -15,7 +16,7 @@ import {
 import { useUserDirectory, type DirectoryUser } from "@/hooks/useUserDirectory";
 
 function userDepartment(user: DirectoryUser) {
-  return user.department?.trim() || user.area?.trim() || "";
+  return user.area?.trim() || "";
 }
 
 export function VaultImportDialog({
@@ -33,19 +34,19 @@ export function VaultImportDialog({
   const [query, setQuery] = useState("");
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
-  const { data: users = [], isLoading: usersLoading, error: usersError } =
-    useUserDirectory();
+  const {
+    data: users = [],
+    isLoading: usersLoading,
+    error: usersError,
+  } = useUserDirectory();
 
-  const departments = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...users.map(userDepartment).filter(Boolean),
-          "ASISTENCIA GERENCIAL",
-        ]),
-      ).sort((a, b) => a.localeCompare(b, "es")),
-    [users],
-  );
+  const { data: catalog = [] } = useAreas();
+  const departments = catalog.filter((a) => a.isActive).map((a) => a.name);
+  function targetId(name: string) {
+    const a = catalog.find((x) => x.name === name && x.isActive);
+    if (!a) throw new Error("El área cambió. Actualiza la selección.");
+    return a.areaId;
+  }
   const filteredUsers = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
     return users
@@ -57,7 +58,11 @@ export function VaultImportDialog({
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
   }, [users, query]);
 
-  function toggleValue(value: string, values: string[], setValues: (v: string[]) => void) {
+  function toggleValue(
+    value: string,
+    values: string[],
+    setValues: (v: string[]) => void,
+  ) {
     setValues(
       values.includes(value)
         ? values.filter((item) => item !== value)
@@ -75,7 +80,7 @@ export function VaultImportDialog({
       body.append("file", file);
       selectedUserIds.forEach((userId) => body.append("userIds", userId));
       selectedDepartments.forEach((department) =>
-        body.append("departments", department),
+        body.append("departments", targetId(department)),
       );
 
       const { data } = await api.post("/password-vault/import", body, {
@@ -175,7 +180,9 @@ export function VaultImportDialog({
               </legend>
               <div className="max-h-40 space-y-1 overflow-y-auto rounded-md border p-2">
                 {usersLoading ? (
-                  <p className="text-xs text-muted-foreground">Cargando áreas…</p>
+                  <p className="text-xs text-muted-foreground">
+                    Cargando áreas…
+                  </p>
                 ) : departments.length ? (
                   departments.map((department) => (
                     <label

@@ -1,4 +1,3 @@
-import { Area } from "./user.types";
 import { ModulePermission } from "@/lib/permissions";
 
 export type UserRole =
@@ -17,7 +16,8 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
-  area: Area;
+  area: string | null;
+  areaId?: string | null;
   phone?: string;
   leaderId?: string;
   leaderName?: string;

@@ -93,8 +93,8 @@ export function RequestPointsModal({
   const achievementGroups = useMemo(() => {
     const groups: AchievementGroup[] = [generalAchievementGroup];
 
-    if (user?.area && areaAchievementGroups[user.area as Area]) {
-      groups.push(areaAchievementGroups[user.area as Area]!);
+    if (user?.area && areaAchievementGroups[user.area.toUpperCase() as Area]) {
+      groups.push(areaAchievementGroups[user.area.toUpperCase() as Area]!);
     }
 
     return groups;

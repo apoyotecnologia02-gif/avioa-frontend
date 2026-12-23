@@ -1,4 +1,5 @@
 "use client";
+import { useAreas } from "@/hooks/useAreas";
 
 import { useUserDirectory } from "@/hooks/useUserDirectory";
 import {
@@ -73,16 +74,13 @@ export function ShareVaultDialog({
   const [deptPopoverOpen, setDeptPopoverOpen] = useState(false);
   const [draft, setDraft] = useState<PermissionDraft>(DEFAULT_DRAFT);
 
-  const departments = useMemo(() => {
-    const unique = new Set<string>();
-    users.forEach((user) => {
-      const department = user.department?.trim() || user.area?.trim();
-      if (department) unique.add(department);
-    });
-    unique.add("ASISTENCIA GERENCIAL");
-    return Array.from(unique).sort((a, b) => a.localeCompare(b, "es"));
-  }, [users]);
-
+  const { data: catalog = [] } = useAreas();
+  const departments = catalog.filter((a) => a.isActive).map((a) => a.name);
+  function targetId(name: string) {
+    const a = catalog.find((x) => x.name === name && x.isActive);
+    if (!a) throw new Error("El área cambió. Actualiza la selección.");
+    return a.areaId;
+  }
   const alreadySharedUserIds = useMemo(
     () => new Set(shares?.filter((s) => s.userId).map((s) => s.userId)),
     [shares],
@@ -106,7 +104,7 @@ export function ShareVaultDialog({
   async function handleShareWithDepartment() {
     if (!selectedDepartment) return;
     await shareMutation.mutateAsync({
-      department: selectedDepartment,
+      department: targetId(selectedDepartment),
       ...draft,
     });
     setSelectedDepartment(null);

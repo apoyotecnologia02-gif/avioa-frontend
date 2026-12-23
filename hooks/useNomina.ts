@@ -48,6 +48,7 @@ function buildParams(filtros: FiltrosNomina) {
     desde: filtros.desde,
     hasta: filtros.hasta,
     ...(filtros.userId && { userId: filtros.userId }),
+    ...(filtros.areaId && { areaId: filtros.areaId }),
     ...(filtros.area && { area: filtros.area }),
     ...(filtros.legalEntity && { legalEntity: filtros.legalEntity }),
     ...(filtros.soloRemuneradas !== undefined && {
@@ -120,6 +121,7 @@ export function useExportarNominaExcel() {
         desde: filtros.desde,
         hasta: filtros.hasta,
         ...(filtros.userId && { userId: filtros.userId }),
+        ...(filtros.areaId && { areaId: filtros.areaId }),
         ...(filtros.area && { area: filtros.area }),
         ...(filtros.legalEntity && { legalEntity: filtros.legalEntity }),
         ...(filtros.tipos?.length && { tipos: filtros.tipos.join(",") }),
@@ -131,8 +133,7 @@ export function useExportarNominaExcel() {
       });
 
       const disposition = response.headers["content-disposition"] as
-        | string
-        | undefined;
+        string | undefined;
       const match = disposition?.match(
         /filename\*?=(?:UTF-8'')?["']?([^"';]+)/,
       );
@@ -179,6 +180,7 @@ export function useSolicitudesContabilidad(filtros: FiltrosSolicitudes) {
       const { data } = await api.get("/nomina/solicitudes", {
         params: {
           ...(filtros.userId && { userId: filtros.userId }),
+          ...(filtros.areaId && { areaId: filtros.areaId }),
           ...(filtros.area && { area: filtros.area }),
           ...(filtros.legalEntity && { legalEntity: filtros.legalEntity }),
           ...(filtros.tipos?.length && { tipos: filtros.tipos.join(",") }),

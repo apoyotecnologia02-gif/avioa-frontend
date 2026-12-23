@@ -1,4 +1,5 @@
 "use client";
+import { useAreas } from "@/hooks/useAreas";
 
 import { useState, useMemo } from "react";
 import {
@@ -82,7 +83,7 @@ export default function SolicitudesContabilidadPage() {
   const filtros: FiltrosSolicitudes = useMemo(
     () => ({
       userId,
-      area,
+      areaId: area,
       tipos: tipos.length ? tipos : undefined,
       estados: estados.length ? estados : undefined,
       desde: desde || undefined,
@@ -111,10 +112,7 @@ export default function SolicitudesContabilidadPage() {
     );
   };
 
-  const areasUnicas = useMemo(() => {
-    const set = new Set(colaboradores?.map((c: any) => c.area).filter(Boolean));
-    return Array.from(set) as string[];
-  }, [colaboradores]);
+  const { data: areasUnicas = [] } = useAreas();
 
   const handleDelete = async (id: string) => {
     setDeletingId(id);
@@ -186,8 +184,8 @@ export default function SolicitudesContabilidadPage() {
                 <SelectContent>
                   <SelectItem value="todas">Todas</SelectItem>
                   {areasUnicas.map((a) => (
-                    <SelectItem key={a} value={a}>
-                      {a}
+                    <SelectItem key={a.areaId} value={a.areaId}>
+                      {a.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

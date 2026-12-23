@@ -5,10 +5,10 @@ const PASSWORD_VAULT_PERMISSIONS_URL = `${process.env.NEXT_PUBLIC_API_URL}/passw
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await request.json();
     const authorization = request.headers.get("authorization");
 
@@ -40,10 +40,10 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const authorization = request.headers.get("authorization");
 
     const response = await fetch(`${PASSWORD_VAULT_PERMISSIONS_URL}/${id}`, {

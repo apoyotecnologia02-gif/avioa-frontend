@@ -1,4 +1,5 @@
 "use client";
+import { useAreas } from "@/hooks/useAreas";
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -87,19 +88,6 @@ type SelectionMode =
   | { type: "multi"; users: User[] }
   | { type: "area"; area: string };
 
-function areaKey(s: string) {
-  return s
-    .trim()
-    .replace(/\s+/g, " ")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
-
-function areaDisplay(s: string) {
-  return s.trim().replace(/\s+/g, " ");
-}
-
 export default function AdminsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -116,7 +104,8 @@ export default function AdminsPage() {
   );
   const [areaInput, setAreaInput] = useState("");
   const [selectedArea, setSelectedArea] = useState<string>("");
-  const [areas, setAreas] = useState<string[]>([]);
+  const { data: catalog = [] } = useAreas();
+  const areas = catalog.map((a) => a.name);
 
   // Editor de permisos
   const [selectedModules, setSelectedModules] = useState<Set<AppModuleKey>>(
@@ -134,36 +123,6 @@ export default function AdminsPage() {
     },
   });
 
-  useEffect(() => {
-    const groups = new Map<string, Map<string, number>>();
-
-    for (const u of users) {
-      const raw = (u as { area?: string }).area;
-
-      if (!raw || !raw.trim()) continue;
-
-      const display = areaDisplay(raw);
-      const key = areaKey(raw);
-
-      const variants = groups.get(key) ?? new Map<string, number>();
-      variants.set(display, (variants.get(display) ?? 0) + 1);
-      groups.set(key, variants);
-    }
-
-    const result = Array.from(groups.values()).map((variants) => {
-      return [...variants.entries()].sort(([a, ca], [b, cb]) => {
-        if (cb !== ca) return cb - ca;
-        const aUpper = a === a.toUpperCase();
-        const bUpper = b === b.toUpperCase();
-        if (aUpper !== bUpper) return aUpper ? -1 : 1;
-        return a.localeCompare(b);
-      })[0][0];
-    });
-
-    result.sort((a, b) => a.localeCompare(b));
-    setAreas(result);
-  }, [users]);
-
   const selection: SelectionMode = useMemo(() => {
     if (areaInput.trim()) return { type: "area", area: areaInput.trim() };
     const ids = Array.from(selectedUserIds);
@@ -180,17 +139,19 @@ export default function AdminsPage() {
   const bulkTargets = useMemo(() => {
     if (selection.type === "multi") return selection.users;
     if (selection.type === "area") {
-      const selectedKey = areaKey(selection.area);
+      const selectedKey = catalog.find(
+        (a) => a.name === selection.area,
+      )?.areaId;
       return users.filter(
         (user) =>
           user.status === UserStatus.ACTIVE &&
           user.role !== Role.ADMIN &&
-          !!user.area &&
-          areaKey(user.area) === selectedKey,
+          !!selectedKey &&
+          user.areaId === selectedKey,
       );
     }
     return [];
-  }, [selection, users]);
+  }, [selection, users, catalog]);
 
   const bulkTargetIds = bulkTargets.map((user) => user.userId).sort();
   const { isFetching: loadingBulkPerms, isError: bulkPermsError } = useQuery({
@@ -204,6 +165,7 @@ export default function AdminsPage() {
           }),
         ),
       );
+      return bulkTargetIds.length;
     },
   });
 
@@ -247,7 +209,7 @@ export default function AdminsPage() {
 
       const payload: {
         userIds?: string[];
-        area?: string;
+        areaId?: string;
         modules: AppModuleKey[];
         actions: Record<string, AppModuleAction[]>;
       } = {
@@ -256,7 +218,7 @@ export default function AdminsPage() {
       };
 
       if (selection.type === "area") {
-        payload.area = selection.area;
+        payload.areaId = catalog.find((a) => a.name === selection.area)?.areaId;
       } else if (selection.type === "single") {
         payload.userIds = [selection.user.userId];
       } else if (selection.type === "multi") {

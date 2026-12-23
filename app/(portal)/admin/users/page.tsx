@@ -1,4 +1,6 @@
 "use client";
+import { useAreas } from "@/hooks/useAreas";
+import { AreaManager } from "@/components/areas/AreaManager";
 
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useForm, Controller, FieldErrors } from "react-hook-form";
@@ -63,7 +65,6 @@ import {
   type CreateUserDto,
   type User,
   UserStatus,
-  Area,
   Office,
   LegalEntity,
   UserDetail,
@@ -260,6 +261,7 @@ export default function AdminUsersPage() {
   });
 
   const selectedRole = watch("role");
+  const { data: catalog = [] } = useAreas();
   const selectedArea = watch("area");
   const selectedDocumentType = watch("documentType");
   const selectedOffice = watch("office");
@@ -362,7 +364,7 @@ export default function AdminUsersPage() {
         role: data.role,
         department: data.department ?? "",
         position: data.position ?? "",
-        area: data.area ?? "",
+        area: data.areaId ?? "",
         leaderId: data.leaderId ?? undefined,
         managerId: data.managerId ?? undefined,
         birthDate: toInputDate(data.birthDate) as any,
@@ -404,7 +406,7 @@ export default function AdminUsersPage() {
         email: data.email || undefined,
         role: data.role,
         department: data.department || undefined,
-        area: data.area || undefined,
+        areaId: data.area || undefined,
         position: data.position || undefined,
         birthDate: data.birthDate || undefined,
         leaderId:
@@ -641,6 +643,7 @@ export default function AdminUsersPage() {
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
+            <AreaManager refresh={loadUsers} />
             <Button
               variant="outline"
               onClick={loadUsers}
@@ -882,7 +885,7 @@ export default function AdminUsersPage() {
                             <Select
                               value={selectedArea}
                               onValueChange={(value) =>
-                                setValue("area", value as Area, {
+                                setValue("area", value, {
                                   shouldValidate: true,
                                 })
                               }
@@ -891,11 +894,19 @@ export default function AdminUsersPage() {
                                 <SelectValue placeholder="Seleccione un área" />
                               </SelectTrigger>
                               <SelectContent>
-                                {Object.values(Area).map((area) => (
-                                  <SelectItem key={area} value={area}>
-                                    {area}
-                                  </SelectItem>
-                                ))}
+                                {catalog
+                                  .filter(
+                                    (a) =>
+                                      a.isActive || a.areaId === selectedArea,
+                                  )
+                                  .map((area) => (
+                                    <SelectItem
+                                      key={area.areaId}
+                                      value={area.areaId}
+                                    >
+                                      {area.name}
+                                    </SelectItem>
+                                  ))}
                               </SelectContent>
                             </Select>
                             <FieldError>{errors.area?.message}</FieldError>

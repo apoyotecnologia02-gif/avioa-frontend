@@ -70,7 +70,7 @@ export function useUpdateVaultPermission(vaultId: string) {
       Pick<ShareDto, "canView" | "canEdit" | "canAdmin">
     >) => {
       const { data } = await api.patch<VaultPermission>(
-        `/password-vault/sharing/permissions/${permissionId}`,
+        `/password-vault/permissions/${permissionId}`,
         dto,
         {
           skip401Redirect: true,
@@ -89,7 +89,7 @@ export function useRevokeVaultPermission(vaultId: string) {
 
   return useMutation({
     mutationFn: async (permissionId: string) => {
-      await api.delete(`/password-vault/sharing/permissions/${permissionId}`, {
+      await api.delete(`/password-vault/permissions/${permissionId}`, {
         skip401Redirect: true,
       });
     },

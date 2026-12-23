@@ -39,6 +39,7 @@ export async function POST(request: Request) {
         role: normalizeRole(data.user?.role),
         isLeader: Boolean(data.user?.isLeader),
         area: data.user?.area,
+        areaId: data.user?.areaId,
         leaderId: data.user?.leaderId,
         leaderName: data.user?.leaderName,
       },

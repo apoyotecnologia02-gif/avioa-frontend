@@ -1,4 +1,5 @@
 "use client";
+import { useAreas } from "@/hooks/useAreas";
 
 import { useMemo, useState } from "react";
 import { Share2 } from "lucide-react";
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 
 function userDepartment(user: DirectoryUser) {
-  return user.department?.trim() || user.area?.trim() || "";
+  return user.area?.trim() || "";
 }
 
 export function VaultBulkShareDialog({
@@ -42,16 +43,13 @@ export function VaultBulkShareDialog({
   const [error, setError] = useState("");
   const { data: users = [], isLoading, error: usersError } = useUserDirectory();
 
-  const departments = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...users.map(userDepartment).filter(Boolean),
-          "ASISTENCIA GERENCIAL",
-        ]),
-      ).sort((a, b) => a.localeCompare(b, "es")),
-    [users],
-  );
+  const { data: catalog = [] } = useAreas();
+  const departments = catalog.filter((a) => a.isActive).map((a) => a.name);
+  function targetId(name: string) {
+    const a = catalog.find((x) => x.name === name && x.isActive);
+    if (!a) throw new Error("El área cambió. Actualiza la selección.");
+    return a.areaId;
+  }
   const filteredUsers = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
     return users
@@ -87,21 +85,39 @@ export function VaultBulkShareDialog({
     setError("");
     try {
       const body = {
-          ...(singleVaultId ? {} : { vaultIds }),
-          ...(userIds.length ? { userIds } : {}),
-          ...(departmentsSelected.length ? { departments: departmentsSelected } : {}),
-          canView,
-          canEdit,
-          ...(!delegated ? { canAdmin: false } : {}),
+        ...(singleVaultId ? {} : { vaultIds }),
+        ...(userIds.length ? { userIds } : {}),
+        ...(departmentsSelected.length
+          ? { departments: departmentsSelected.map(targetId) }
+          : {}),
+        canView,
+        canEdit,
+        ...(!delegated ? { canAdmin: false } : {}),
       };
-      const { data } = delegated && singleVaultId
-        ? await api.post(`/password-vault/sharing-delegated/${singleVaultId}`, body, { skip401Redirect: true })
-        : await api.post(delegated ? "/password-vault/bulk-sharing-delegated" : "/password-vault/bulk-sharing", body, { skip401Redirect: true });
+      const { data } =
+        delegated && singleVaultId
+          ? await api.post(
+              `/password-vault/sharing-delegated/${singleVaultId}`,
+              body,
+              { skip401Redirect: true },
+            )
+          : await api.post(
+              delegated
+                ? "/password-vault/bulk-sharing-delegated"
+                : "/password-vault/bulk-sharing",
+              body,
+              { skip401Redirect: true },
+            );
       if (delegated) {
         const shared = Number(data?.shared ?? 0);
         const unchanged = Number(data?.unchanged ?? 0);
-        toast.success(`${shared} credencial${shared === 1 ? "" : "es"} compartida${shared === 1 ? "" : "s"}; ${unchanged} ya tenían acceso.`);
-      } else toast.success(`${vaultIds.length} credencial${vaultIds.length === 1 ? "" : "es"} compartida${vaultIds.length === 1 ? "" : "s"}.`);
+        toast.success(
+          `${shared} credencial${shared === 1 ? "" : "es"} compartida${shared === 1 ? "" : "s"}; ${unchanged} ya tenían acceso.`,
+        );
+      } else
+        toast.success(
+          `${vaultIds.length} credencial${vaultIds.length === 1 ? "" : "es"} compartida${vaultIds.length === 1 ? "" : "s"}.`,
+        );
       setUserIds([]);
       setDepartmentsSelected([]);
       setQuery("");
@@ -145,7 +161,8 @@ export function VaultBulkShareDialog({
           <DialogHeader>
             <DialogTitle>Compartir credenciales seleccionadas</DialogTitle>
             <DialogDescription>
-              {vaultIds.length} credenciales. Configura el acceso para las personas y áreas seleccionadas.
+              {vaultIds.length} credenciales. Configura el acceso para las
+              personas y áreas seleccionadas.
             </DialogDescription>
           </DialogHeader>
 
@@ -156,7 +173,9 @@ export function VaultBulkShareDialog({
               </legend>
               <div className="max-h-52 space-y-1 overflow-y-auto rounded-md border p-2">
                 {isLoading ? (
-                  <p className="text-xs text-muted-foreground">Cargando áreas…</p>
+                  <p className="text-xs text-muted-foreground">
+                    Cargando áreas…
+                  </p>
                 ) : (
                   departments.map((department) => (
                     <label
@@ -208,7 +227,9 @@ export function VaultBulkShareDialog({
                         type="checkbox"
                         className="mt-1"
                         checked={userIds.includes(user.userId)}
-                        onChange={() => toggle(user.userId, userIds, setUserIds)}
+                        onChange={() =>
+                          toggle(user.userId, userIds, setUserIds)
+                        }
                       />
                       <span className="min-w-0 text-sm">
                         <span className="block truncate">{user.name}</span>
@@ -227,10 +248,26 @@ export function VaultBulkShareDialog({
             </fieldset>
           </div>
 
-          {delegated && <div className="flex gap-5 rounded-md border p-3 text-sm">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={canView} onChange={(e) => setCanView(e.target.checked)} /> Puede ver</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={canEdit} onChange={(e) => setCanEdit(e.target.checked)} /> Puede editar</label>
-          </div>}
+          {delegated && (
+            <div className="flex gap-5 rounded-md border p-3 text-sm">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={canView}
+                  onChange={(e) => setCanView(e.target.checked)}
+                />{" "}
+                Puede ver
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={canEdit}
+                  onChange={(e) => setCanEdit(e.target.checked)}
+                />{" "}
+                Puede editar
+              </label>
+            </div>
+          )}
 
           {usersError && (
             <p className="text-sm text-destructive" role="alert">

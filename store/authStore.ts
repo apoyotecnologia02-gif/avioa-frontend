@@ -183,6 +183,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       ...(payload?.area && {
         area: payload.area,
+        areaId: payload.areaId,
       }),
 
       ...(payload?.leaderId && {
@@ -269,6 +270,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (payload) {
           if (payload.area && !user.area) {
             user.area = payload.area;
+            user.areaId = payload.areaId;
             userUpdated = true;
           }
           if (payload.userId && user.userId !== payload.userId) {

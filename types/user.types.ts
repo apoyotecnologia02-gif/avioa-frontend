@@ -9,19 +9,19 @@ export enum Role {
 }
 
 export enum Area {
-  COMERCIAL = "Comercial",
-  AUXILIARES = "Auxiliares",
-  MAYORISTA = "Mayorista",
-  MERCADEO = "Mercadeo",
-  TECNOLOGIA = "Tecnología",
-  DIRECCION_GERENCIA = "Dirección / Gerencia",
+  COMERCIAL = "COMERCIAL",
+  AUXILIARES = "AUXILIARES",
+  MAYORISTA = "MAYORISTA",
+  MERCADEO = "MERCADEO",
+  TECNOLOGIA = "TECNOLOGÍA",
+  DIRECCION_GERENCIA = "DIRECCIÓN / GERENCIA",
   ASISTENCIA_GERENCIAL = "ASISTENCIA GERENCIAL",
-  GESTION_HUMANA = "Gestión Humana",
-  CONTABILIDAD = "Contabilidad",
-  SERVICIO_AL_CLIENTE = "Servicio al cliente",
-  PRODUCTO = "Producto",
-  RESERVAS = "Reservas",
-  BUEN_VIVIR = "Buen Vivir",
+  GESTION_HUMANA = "GESTIÓN HUMANA",
+  CONTABILIDAD = "CONTABILIDAD",
+  SERVICIO_AL_CLIENTE = "SERVICIO AL CLIENTE",
+  PRODUCTO = "PRODUCTO",
+  RESERVAS = "RESERVAS",
+  BUEN_VIVIR = "BUEN VIVIR",
 }
 
 export enum UserStatus {
@@ -38,6 +38,7 @@ export interface User {
   role: Role;
   status: UserStatus;
   department?: string;
+  areaId?: string | null;
   area?: string;
   position?: string;
   leaderId?: string;
@@ -58,6 +59,7 @@ export interface CreateUserDto {
   email?: string;
   role: Role;
   department?: string;
+  areaId?: string | null;
   area?: string;
   birthDate?: Date;
   position?: string;
@@ -87,7 +89,8 @@ export interface UserDetail {
   isLeader: boolean;
   status: UserStatus;
   department?: string | null;
-  area?: Area | null;
+  areaId?: string | null;
+  area?: string;
   position?: string | null;
   leaderId?: string | null;
   managerId?: string | null;

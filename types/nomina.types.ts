@@ -97,6 +97,7 @@ export interface FiltrosNomina {
   userId?: string;
   tipos?: string[];
   area?: string;
+  areaId?: string;
   legalEntity?: string;
   soloRemuneradas?: boolean;
   esCompensada?: boolean;
@@ -150,6 +151,7 @@ export interface SolicitudesPaginadas {
 export interface FiltrosSolicitudes {
   userId?: string;
   area?: string;
+  areaId?: string;
   legalEntity?: string;
   tipos?: string[];
   estados?: string[];
