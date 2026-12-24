@@ -192,25 +192,89 @@ export default function AdminsPage() {
     return [];
   }, [selection, users]);
 
-   const bulkTargetIds = bulkTargets.map((user) => user.userId).sort();
-  const {
-    data: bulkPermsData,
-    isFetching: loadingBulkPerms,
-    isError: bulkPermsError,
-  } = useQuery({
-    queryKey: ["bulk-user-permissions", bulkTargetIds],
-    enabled: dialogOpen && isBulkMode && bulkTargetIds.length > 0,
-    queryFn: async () => {
-      const results = await Promise.all(
-        bulkTargetIds.map((userId) =>
-          api.get<UsersResponse>(`/admin/users/${userId}/permissions`, {
-            skip401Redirect: true,
+  const bulkTargetIds = useMemo(
+    () => bulkTargets.map((user) => user.userId).sort(),
+    [bulkTargets],
+  );
+
+  type UserPermsMap = Map<
+    string,
+    {
+      modules: Set<AppModuleKey>;
+      actions: Map<AppModuleKey, Set<AppModuleAction>>;
+    }
+  >;
+
+  const [bulkUserPerms, setBulkUserPerms] = useState<UserPermsMap>(new Map());
+  const [loadingBulkPerms, setLoadingBulkPerms] = useState(false);
+  const [bulkPermsError, setBulkPermsError] = useState(false);
+
+  useEffect(() => {
+    if (!dialogOpen || !isBulkMode || bulkTargetIds.length === 0) {
+      setBulkUserPerms(new Map());
+      return;
+    }
+    let cancelled = false;
+    setLoadingBulkPerms(true);
+    setBulkPermsError(false);
+
+    (async () => {
+      try {
+        const results = await Promise.all(
+          bulkTargetIds.map(async (userId) => {
+            const { data } = await api.get<UsersResponse>(
+              `/admin/users/${userId}/permissions`,
+              { skip401Redirect: true },
+            );
+            return { userId, data };
           }),
-        ),
-      );
-      return results;
-    },
-  });
+        );
+
+        if (cancelled) return;
+
+        const map: UserPermsMap = new Map();
+        for (const { userId, data } of results) {
+          const modules = new Set<AppModuleKey>(data.modules ?? []);
+          const actions = new Map<AppModuleKey, Set<AppModuleAction>>();
+          for (const [k, v] of Object.entries(data.actions ?? {})) {
+            if (Array.isArray(v) && v.length > 0) {
+              actions.set(k as AppModuleKey, new Set(v as AppModuleAction[]));
+            }
+          }
+          map.set(userId, { modules, actions });
+        }
+        setBulkUserPerms(map);
+      } catch {
+        if (!cancelled) setBulkPermsError(true);
+      } finally {
+        if (!cancelled) setLoadingBulkPerms(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dialogOpen, isBulkMode, bulkTargetIds.join(",")]);
+
+  const [bulkDraft, setBulkDraft] = useState<UserPermsMap>(new Map());
+
+  useEffect(() => {
+    if (dialogOpen && isBulkMode) {
+      const clone: UserPermsMap = new Map();
+      for (const [userId, perms] of bulkUserPerms.entries()) {
+        clone.set(userId, {
+          modules: new Set(perms.modules),
+          actions: new Map(
+            Array.from(perms.actions.entries()).map(([k, v]) => [
+              k,
+              new Set(v),
+            ]),
+          ),
+        });
+      }
+      setBulkDraft(clone);
+    }
+  }, [dialogOpen, isBulkMode, bulkUserPerms]);
 
   const { data: userPerms, isFetching: loadingPerms } = useQuery({
     queryKey: ["user-permissions", singleUserId],
@@ -224,11 +288,10 @@ export default function AdminsPage() {
     },
   });
 
-    useEffect(() => {
+  useEffect(() => {
     if (!dialogOpen) return;
 
     if (singleUserId && userPerms) {
-   
       setSelectedModules(new Set(userPerms.modules ?? []));
       const map = new Map<AppModuleKey, ModulePerms>();
       for (const [k, v] of Object.entries(userPerms.actions ?? {})) {
@@ -237,35 +300,33 @@ export default function AdminsPage() {
         }
       }
       setSelectedActions(map);
-    } else if (isBulkMode && bulkPermsData) {
-  
-      const allModules = new Set<AppModuleKey>();
-      const allActions = new Map<AppModuleKey, ModulePerms>();
-
-      for (const res of bulkPermsData) {
-        const data = res.data;
-        for (const m of data.modules ?? []) {
-          allModules.add(m);
-        }
-        for (const [k, v] of Object.entries(data.actions ?? {})) {
-          if (Array.isArray(v) && v.length > 0) {
-            const key = k as AppModuleKey;
-            const current =
-              allActions.get(key) ?? new Set<AppModuleAction>();
-            for (const action of v) current.add(action);
-            allActions.set(key, current);
-          }
-        }
-      }
-
-      setSelectedModules(allModules);
-      setSelectedActions(allActions);
-    } else if (isBulkMode) {
-
-      setSelectedModules(new Set());
-      setSelectedActions(new Map());
     }
-  }, [dialogOpen, singleUserId, userPerms, isBulkMode, bulkPermsData]);
+    // } else if (isBulkMode && bulkPermsData) {
+    //   const allModules = new Set<AppModuleKey>();
+    //   const allActions = new Map<AppModuleKey, ModulePerms>();
+
+    //   for (const res of bulkPermsData) {
+    //     const data = res.data;
+    //     for (const m of data.modules ?? []) {
+    //       allModules.add(m);
+    //     }
+    //     for (const [k, v] of Object.entries(data.actions ?? {})) {
+    //       if (Array.isArray(v) && v.length > 0) {
+    //         const key = k as AppModuleKey;
+    //         const current = allActions.get(key) ?? new Set<AppModuleAction>();
+    //         for (const action of v) current.add(action);
+    //         allActions.set(key, current);
+    //       }
+    //     }
+    //   }
+
+    //   setSelectedModules(allModules);
+    //   setSelectedActions(allActions);
+    // } else if (isBulkMode) {
+    //   setSelectedModules(new Set());
+    //   setSelectedActions(new Map());
+    // }
+  }, [dialogOpen, singleUserId, userPerms, isBulkMode]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -297,74 +358,77 @@ export default function AdminsPage() {
       if (isBulkMode) {
         if (bulkPermsError) throw new Error("No se pudieron cargar permisos");
 
-        const permissionsByUser = await Promise.all(
-          bulkTargets.map(async (user) => {
-            const { data } = await api.get<UsersResponse>(
-              `/admin/users/${user.userId}/permissions`,
-              { skip401Redirect: true },
+        let totalUpdated = 0;
+        let totalSkippedAdmins = 0;
+
+        for (const userId of bulkTargetIds) {
+          const current = bulkUserPerms.get(userId);
+          const draft = bulkDraft.get(userId);
+          if (!current || !draft) continue;
+
+          // Calcular delta
+          const addModules: string[] = [];
+          const removeModules: string[] = [];
+          const addActions: Record<string, string[]> = {};
+          const removeActions: Record<string, string[]> = {};
+
+          for (const m of draft.modules) {
+            if (!current.modules.has(m)) addModules.push(m);
+          }
+          for (const m of current.modules) {
+            if (!draft.modules.has(m)) removeModules.push(m);
+          }
+
+          for (const [m, actions] of draft.actions.entries()) {
+            const currActions = current.actions.get(m) ?? new Set();
+            const added = Array.from(actions).filter(
+              (a) => !currActions.has(a),
             );
-            const modules = new Set<AppModuleKey>(data.modules ?? []);
-            selectedModules.forEach((module) => modules.add(module));
-            const actions: Record<string, AppModuleAction[]> = {};
-            const actionKeys = new Set([
-              ...Object.keys(data.actions ?? {}),
-              ...Array.from(selectedActions.keys()),
-            ]);
-            for (const key of actionKeys) {
-              const merged = new Set<AppModuleAction>([
-                ...(data.actions?.[key as AppModuleKey] ?? []),
-                ...Array.from(selectedActions.get(key as AppModuleKey) ?? []),
-              ]);
-              if (merged.size) actions[key] = Array.from(merged);
-            }
-            return {
-              userId: user.userId,
-              modules: Array.from(modules),
-              actions,
+            if (added.length > 0) addActions[m] = added;
+          }
+          for (const [m, actions] of current.actions.entries()) {
+            const draftActions = draft.actions.get(m) ?? new Set();
+            const removed = Array.from(actions).filter(
+              (a) => !draftActions.has(a),
+            );
+            if (removed.length > 0) removeActions[m] = removed;
+          }
+
+          const hasAdd =
+            addModules.length > 0 || Object.keys(addActions).length > 0;
+          const hasRemove =
+            removeModules.length > 0 || Object.keys(removeActions).length > 0;
+
+          if (!hasAdd && !hasRemove) continue;
+
+          const payload: any = { userIds: [userId] };
+          if (hasAdd) {
+            payload.add = {
+              modules: addModules,
+              actions: addActions,
             };
-          }),
-        );
+          }
+          if (hasRemove) {
+            payload.remove = {
+              modules: removeModules,
+              actions: removeActions,
+            };
+          }
 
-        // The bulk API replaces permissions. Group equal results so each user
-        // keeps their own existing permissions while receiving the additions.
-        const groups = new Map<string, typeof permissionsByUser>();
-        for (const permissions of permissionsByUser) {
-          const key = JSON.stringify({
-            modules: [...permissions.modules].sort(),
-            actions: Object.fromEntries(
-              Object.entries(permissions.actions)
-                .map(([module, values]) => [module, [...values].sort()])
-                .sort(([a], [b]) => String(a).localeCompare(String(b))),
-            ),
-          });
-          const group = groups.get(key) ?? [];
-          group.push(permissions);
-          groups.set(key, group);
+          const { data } = await api.put<BulkUpdateResponse>(
+            "/admin/users/permissions/bulk",
+            payload,
+          );
+          totalUpdated += data.updated;
+          totalSkippedAdmins += data.skippedAdmins;
         }
-        const results = await Promise.all(
-          Array.from(groups.values()).map(async (group) => {
-            const first = group[0];
-            const { data } = await api.put<BulkUpdateResponse>(
-              "/admin/users/permissions/bulk",
-              {
-                userIds: group.map(({ userId }) => userId),
-                modules: first.modules,
-                actions: first.actions,
-              },
-            );
-            return data;
-          }),
-        );
-        return results.reduce<BulkUpdateResponse>(
-          (total, result) => ({
-            updated: total.updated + result.updated,
-            skippedAdmins: total.skippedAdmins + result.skippedAdmins,
-            userIds: [...total.userIds, ...result.userIds],
-          }),
-          { updated: 0, skippedAdmins: 0, userIds: [] },
-        );
-      }
 
+        return {
+          updated: totalUpdated,
+          skippedAdmins: totalSkippedAdmins,
+          userIds: [],
+        };
+      }
       const { data } = await api.put<BulkUpdateResponse>(
         "/admin/users/permissions/bulk",
         payload,
@@ -462,7 +526,11 @@ export default function AdminsPage() {
   }
 
   function handleSave() {
-    if (isBulkMode && selectedModules.size === 0) return;
+    if (isBulkMode) {
+      saveMutation.mutate();
+      return;
+    }
+    if (selectedModules.size === 0 && !hasChanges) return;
     saveMutation.mutate();
   }
 
@@ -491,6 +559,109 @@ export default function AdminsPage() {
       else set.add(action);
       if (set.size === 0) next.delete(module);
       else next.set(module, set);
+      return next;
+    });
+  }
+
+  function toggleBulkUserModule(
+    userId: string,
+    module: AppModuleKey,
+    checked: boolean,
+  ) {
+    setBulkDraft((prev) => {
+      const next = new Map(prev);
+      const userPerms = next.get(userId);
+      if (!userPerms) return prev;
+
+      const modules = new Set(userPerms.modules);
+      const actions = new Map(userPerms.actions);
+
+      if (checked) {
+        modules.add(module);
+      } else {
+        modules.delete(module);
+        actions.delete(module);
+      }
+
+      next.set(userId, { modules, actions });
+      return next;
+    });
+  }
+
+  function toggleBulkUserAction(
+    userId: string,
+    module: AppModuleKey,
+    action: AppModuleAction,
+    checked: boolean,
+  ) {
+    setBulkDraft((prev) => {
+      const next = new Map(prev);
+      const userPerms = next.get(userId);
+      if (!userPerms) return prev;
+
+      const modules = new Set(userPerms.modules);
+      const actions = new Map(userPerms.actions);
+      const actionSet = new Set(actions.get(module) ?? []);
+
+      if (checked) {
+        actionSet.add(action);
+        modules.add(module);
+      } else {
+        actionSet.delete(action);
+      }
+
+      if (actionSet.size > 0) actions.set(module, actionSet);
+      else actions.delete(module);
+
+      next.set(userId, { modules, actions });
+      return next;
+    });
+  }
+
+  function toggleBulkModuleAll(module: AppModuleKey, checked: boolean) {
+    setBulkDraft((prev) => {
+      const next = new Map(prev);
+      for (const [userId, userPerms] of next.entries()) {
+        const modules = new Set(userPerms.modules);
+        const actions = new Map(userPerms.actions);
+
+        if (checked) {
+          modules.add(module);
+        } else {
+          modules.delete(module);
+          actions.delete(module);
+        }
+
+        next.set(userId, { modules, actions });
+      }
+      return next;
+    });
+  }
+
+  function toggleBulkActionAll(
+    module: AppModuleKey,
+    action: AppModuleAction,
+    checked: boolean,
+  ) {
+    setBulkDraft((prev) => {
+      const next = new Map(prev);
+      for (const [userId, userPerms] of next.entries()) {
+        const modules = new Set(userPerms.modules);
+        const actions = new Map(userPerms.actions);
+        const actionSet = new Set(actions.get(module) ?? []);
+
+        if (checked) {
+          actionSet.add(action);
+          modules.add(module);
+        } else {
+          actionSet.delete(action);
+        }
+
+        if (actionSet.size > 0) actions.set(module, actionSet);
+        else actions.delete(module);
+
+        next.set(userId, { modules, actions });
+      }
       return next;
     });
   }
@@ -830,8 +1001,9 @@ export default function AdminsPage() {
             <DialogDescription>{selectionLabel}</DialogDescription>
             {isBulkMode && (
               <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 mt-2">
-                Marca los permisos que quieres <b>agregar</b>. Cada usuario
-                conservará sus permisos actuales; los ADMIN serán omitidos.
+                Cada usuario conserva sus permisos actuales. Solo se aplicarán
+                los cambios que marques o desmarques aquí. Los ADMIN son
+                omitidos.
               </p>
             )}
           </DialogHeader>
@@ -847,29 +1019,34 @@ export default function AdminsPage() {
                 onChange={(e) => setModuleSearch(e.target.value)}
               />
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={selectAll}
-              disabled={allSelected}
-            >
-              Marcar todos
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={clearAll}
-              disabled={selectedModules.size === 0}
-            >
-              Limpiar
-            </Button>
+            {!isBulkMode && (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={selectAll}
+                  disabled={allSelected}
+                >
+                  Marcar todos
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={clearAll}
+                  disabled={selectedModules.size === 0}
+                >
+                  Limpiar
+                </Button>
+              </>
+            )}
           </div>
 
           {/* Contenido scrollable */}
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-            {loadingPerms || (isBulkMode && loadingBulkPerms) ? (
+            {(isBulkMode && loadingBulkPerms) ||
+            (!isBulkMode && loadingPerms) ? (
               <div className="flex items-center gap-2 py-8 text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Cargando permisos...
@@ -882,6 +1059,32 @@ export default function AdminsPage() {
               <p className="text-sm text-muted-foreground text-center py-8">
                 No hay módulos que coincidan con «{moduleSearch}»
               </p>
+            ) : isBulkMode ? (
+              <div className="space-y-2">
+                {groupedModules.map(([category, mods]) => (
+                  <div key={category} className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      {MODULE_CATEGORIES[category]?.sensitive && (
+                        <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
+                      )}
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {MODULE_CATEGORIES[category].label}
+                      </h3>
+                    </div>
+                    {mods.map((mod) => (
+                      <BulkModuleRow
+                        key={mod.key}
+                        mod={mod}
+                        bulkDraft={bulkDraft}
+                        bulkTargets={bulkTargets}
+                        onToggleAll={toggleBulkModuleAll}
+                        onToggleUser={toggleBulkUserModule}
+                        onToggleActionAll={toggleBulkActionAll}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             ) : (
               groupedModules.map(([category, mods]) => (
                 <CategoryBlock
@@ -900,16 +1103,24 @@ export default function AdminsPage() {
 
           <DialogFooter className="px-6 py-4 border-t flex-row justify-between sm:justify-between gap-2">
             <div className="text-xs text-muted-foreground self-center">
-              {selectedModules.size} de {APP_MODULES.length} módulos
-              {!isBulkMode && hasChanges && (
-                <span className="ml-2 text-amber-600 font-medium">
-                  • sin guardar
-                </span>
-              )}
-              {isBulkMode && (
-                <span className="ml-2 text-amber-600 font-medium">
-                  • modo masivo
-                </span>
+              {isBulkMode ? (
+                <>
+                  {bulkTargets.length} usuario(s) del área
+                  {bulkPermsError && (
+                    <span className="ml-2 text-destructive font-medium">
+                      • error al cargar
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  {selectedModules.size} de {APP_MODULES.length} módulos
+                  {hasChanges && (
+                    <span className="ml-2 text-amber-600 font-medium">
+                      • sin guardar
+                    </span>
+                  )}
+                </>
               )}
             </div>
             <div className="flex gap-2">
@@ -920,12 +1131,11 @@ export default function AdminsPage() {
                 onClick={handleSave}
                 disabled={
                   saveMutation.isPending ||
-                  loadingPerms ||
+                  (!isBulkMode && loadingPerms) ||
                   (isBulkMode &&
                     (loadingBulkPerms ||
                       bulkPermsError ||
-                      bulkTargets.length === 0 ||
-                      selectedModules.size === 0)) ||
+                      bulkTargets.length === 0)) ||
                   (!isBulkMode && !hasChanges)
                 }
               >
@@ -1126,6 +1336,170 @@ function ModuleRow({
               );
             })}
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type BulkModuleRowProps = {
+  mod: ModDef;
+  bulkDraft: Map<
+    string,
+    {
+      modules: Set<AppModuleKey>;
+      actions: Map<AppModuleKey, Set<AppModuleAction>>;
+    }
+  >;
+  bulkTargets: { userId: string; name: string; email: string }[];
+  onToggleAll: (module: AppModuleKey, checked: boolean) => void;
+  onToggleUser: (
+    userId: string,
+    module: AppModuleKey,
+    checked: boolean,
+  ) => void;
+  onToggleActionAll: (
+    module: AppModuleKey,
+    action: AppModuleAction,
+    checked: boolean,
+  ) => void;
+};
+
+function BulkModuleRow({
+  mod,
+  bulkDraft,
+  bulkTargets,
+  onToggleAll,
+  onToggleUser,
+  onToggleActionAll,
+}: BulkModuleRowProps) {
+  const [expanded, setExpanded] = useState(false);
+  const actions = getModuleActions(mod.key);
+  const hasActions = actions.length > 0;
+
+  const withModule = bulkTargets.filter((u) =>
+    bulkDraft.get(u.userId)?.modules.has(mod.key),
+  ).length;
+  const allHave = withModule === bulkTargets.length;
+  const someHave = withModule > 0 && !allHave;
+
+  return (
+    <div
+      className={cn(
+        "rounded-lg border p-3 transition-colors",
+        withModule > 0
+          ? "bg-primary/[0.04] border-primary/30"
+          : "bg-background",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <div className="flex items-center gap-2 mt-0.5">
+          <input
+            type="checkbox"
+            checked={allHave}
+            ref={(el) => {
+              if (el) el.indeterminate = someHave;
+            }}
+            onChange={(e) => onToggleAll(mod.key, e.target.checked)}
+            className="h-4 w-4 cursor-pointer"
+            aria-label={`Marcar módulo ${mod.label} para todos`}
+          />
+        </div>
+
+        <div className="flex-1 min-w-0 grid gap-0.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Label className="cursor-pointer font-medium text-sm">
+              {mod.label}
+            </Label>
+            <code className="text-[10px] font-mono text-muted-foreground/70">
+              {mod.key}
+            </code>
+            <Badge variant="secondary" className="text-[10px] py-0 h-4">
+              {withModule} de {bulkTargets.length}
+            </Badge>
+          </div>
+          <p className="text-xs text-muted-foreground">{mod.description}</p>
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-7 px-2 shrink-0 text-xs"
+          onClick={() => setExpanded((e) => !e)}
+        >
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 transition-transform",
+              expanded && "rotate-180",
+            )}
+          />
+          Usuarios
+        </Button>
+      </div>
+
+      {expanded && (
+        <div className="mt-3 ml-7 pt-3 border-t border-dashed space-y-2">
+          {bulkTargets.map((user) => {
+            const userHas = bulkDraft.get(user.userId)?.modules.has(mod.key);
+            return (
+              <div key={user.userId} className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={!!userHas}
+                  onChange={(e) =>
+                    onToggleUser(user.userId, mod.key, e.target.checked)
+                  }
+                  className="h-4 w-4 mt-0.5 cursor-pointer"
+                  aria-label={`${mod.label} para ${user.name}`}
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{user.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {user.email}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+
+          {hasActions && (
+            <div className="mt-3 pt-2 border-t border-dashed">
+              <p className="text-[11px] text-muted-foreground mb-2">
+                Acciones · se aplican a todos los usuarios del módulo
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {actions.map((action) => {
+                  const withAction = bulkTargets.filter((u) =>
+                    bulkDraft.get(u.userId)?.actions.get(mod.key)?.has(action),
+                  ).length;
+                  const allAction = withAction === bulkTargets.length;
+                  const someAction = withAction > 0 && !allAction;
+
+                  return (
+                    <button
+                      key={action}
+                      type="button"
+                      onClick={() =>
+                        onToggleActionAll(mod.key, action, !allAction)
+                      }
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors",
+                        allAction
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : someAction
+                            ? "bg-primary/20 border-primary/40"
+                            : "bg-background hover:bg-muted",
+                      )}
+                    >
+                      {allAction && <Check className="h-3 w-3" />}
+                      {action}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
