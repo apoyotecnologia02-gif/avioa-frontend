@@ -15,6 +15,7 @@ import {
   useReviewLeave,
   useTeamLeaves,
   useVacationBalance,
+  useRejectLeave,
 } from "@/hooks/useLeaves";
 import { isLeaderOrManagerOrAdminRole } from "@/lib/roles";
 import { LeaveRequest } from "@/types/leaves.types";
@@ -60,6 +61,10 @@ export default function LeavesPage() {
   const { isSubmitting, createLeave } = useCreateLeave(async () => {
     setRequestOpen(false);
     await Promise.all([reloadBalance(), reloadMy()]);
+  });
+
+  const { isRejecting, rejectLeave } = useRejectLeave(async () => {
+    await Promise.all([reloadTeam(), reloadBalance(), reloadMy()]);
   });
 
   const upcoming = [...myLeaves]
@@ -224,6 +229,9 @@ export default function LeavesPage() {
               reloadBalance();
               reloadMy();
             }}
+            onReject={rejectLeave}
+            isRejecting={isRejecting}
+            canReject={isLeader}
           />
         </section>
       )}

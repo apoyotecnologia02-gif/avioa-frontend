@@ -33,15 +33,18 @@ import { hasModuleAccess } from "@/lib/permissions";
 import { MarkNotTakenDialog } from "./MarkNotTakenDialog";
 import { RevertNotTakenDialog } from "./RevertNotTakenDialog";
 import { EditLeaveDialog } from "./EditLeaveDialog";
-import { APP_MODULE_KEYS } from "@/lib/modules";
 import { toast } from "sonner";
 import { api } from "@/lib/axios";
+import { RejectLeaveModal } from "./RejectLeaveModal";
 
 interface TeamLeavesViewProps {
   leaves: LeaveRequest[];
   isLoading: boolean;
   onReviewClick: (leave: LeaveRequest) => void;
   onLeaveUpdated: () => void;
+  onReject?: (id: string, comment?: string) => void;
+  isRejecting?: boolean;
+  canReject?: boolean;
 }
 
 function fmt(dateStr: string) {
@@ -78,6 +81,9 @@ export function TeamLeavesView({
   isLoading,
   onReviewClick,
   onLeaveUpdated,
+  onReject,
+  isRejecting,
+  canReject,
 }: TeamLeavesViewProps) {
   const { user } = useAuth();
   const canMarkNotTaken = hasModuleAccess(user, "LEAVE_MARK_NOT_TAKEN");
@@ -90,6 +96,7 @@ export function TeamLeavesView({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [inboxSearch, setInboxSearch] = useState("");
   const [inboxPage, setInboxPage] = useState(1);
+  const [rejectTarget, setRejectTarget] = useState<LeaveRequest | null>(null);
 
   const puedeMarcarComoNoTomada = (leave: LeaveRequest) => {
     const puede =
@@ -337,6 +344,21 @@ export function TeamLeavesView({
                           Eliminar
                         </Button>
                       )}
+
+                      {leave.status === "APPROVED" && canReject && onReject && (
+                        <div className="mt-2 flex justify-end">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs text-muted-foreground hover:text-rose-600"
+                            onClick={() => setRejectTarget(leave)}
+                            disabled={isRejecting}
+                          >
+                            <X className="mr-1 h-3 w-3" />
+                            Rechazar
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -391,6 +413,20 @@ export function TeamLeavesView({
           onSuccess={onLeaveUpdated}
         />
       )}
+
+      <RejectLeaveModal
+        leave={rejectTarget}
+        open={!!rejectTarget}
+        onOpenChange={(open) => {
+          if (!open) setRejectTarget(null);
+        }}
+        onConfirm={async (comment) => {
+          if (!rejectTarget || !onReject) return;
+          await onReject(rejectTarget.leaveRequestId, comment);
+          setRejectTarget(null);
+        }}
+        isRejecting={isRejecting}
+      />
     </Tabs>
   );
 }

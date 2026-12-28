@@ -12,6 +12,7 @@ import {
 } from "./LeavesListControls";
 import { LEAVE_TYPE_META, type LeaveRequest } from "@/types/leaves.types";
 import { formatHours } from "@/lib/leave-hours";
+import { RejectLeaveModal } from "./RejectLeaveModal";
 
 const PAGE_SIZE = 5;
 
@@ -39,6 +40,7 @@ export function LeaveTimeline({
 }: LeaveTimelineProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [rejectTarget, setRejectTarget] = useState<LeaveRequest | null>(null);
 
   const filteredLeaves = useMemo(
     () => leaves.filter((leave) => matchesLeaveSearch(leave, searchQuery)),
