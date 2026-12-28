@@ -178,3 +178,19 @@ export function useCancelLeave(onSuccess?: () => void) {
 
   return { isCancelling, cancelLeave };
 }
+
+export function useRejectLeave(onSuccess?: () => void | Promise<void>) {
+  const [isRejecting, setIsRejecting] = useState(false);
+
+  const rejectLeave = async (id: string, comment?: string) => {
+    setIsRejecting(true);
+    try {
+      await api.patch(`/leaves/${id}/reject`, { comment });
+      await onSuccess?.();
+    } finally {
+      setIsRejecting(false);
+    }
+  };
+
+  return { isRejecting, rejectLeave };
+}
