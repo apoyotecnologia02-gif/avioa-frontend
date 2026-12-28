@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, parse } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   CheckCircle2,
@@ -38,6 +38,7 @@ import type {
   OvertimeRecord,
   TeamOvertimeRecord,
 } from "@/types/overtime.types";
+import { formatInTimeZone } from "date-fns-tz";
 
 interface ReviewOvertimeModalProps {
   isOpen: boolean;
@@ -101,6 +102,18 @@ function getReviewRecordId(record: TeamOvertimeRecord): string {
     source.overtimeRequest?._id ??
     source.overtimeRequest?.requestId ??
     ""
+  );
+}
+
+function formatDateOnly(value: string | null | Date) {
+  const s = typeof value === "string" ? value : value?.toISOString();
+  const datePart = s?.slice(0, 10);
+  return format(
+    parse(datePart as string, "yyyy-MM-dd", new Date()),
+    "d 'de' MMMM yyyy",
+    {
+      locale: es,
+    },
   );
 }
 
@@ -294,11 +307,13 @@ export function ReviewOvertimeModal({
                           {/* Date & time */}
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                             <span className="text-muted-foreground capitalize">
-                              {format(
+                              {/* {formatInTimeZone(
                                 parseISO(record.date),
+                                "America/Bogota",
                                 "d 'de' MMMM yyyy",
                                 { locale: es },
-                              )}
+                              )} */}
+                              {formatDateOnly(record.date)}
                             </span>
                             <div className="flex items-center gap-1 text-muted-foreground">
                               <Clock className="h-3.5 w-3.5" />
@@ -316,14 +331,15 @@ export function ReviewOvertimeModal({
                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                               <CalendarClock className="h-3.5 w-3.5" />
                               <span>
-                                Registrado el{" "}
-                                {format(
+                                Registrado el {formatDateOnly(record.createdAt)}
+                                {/* {formatInTimeZone(
                                   parseISO(record.createdAt),
+                                  "America/Bogota",
                                   "d 'de' MMMM, h:mm a",
                                   {
                                     locale: es,
                                   },
-                                )}
+                                )} */}
                               </span>
                             </div>
                           )}
