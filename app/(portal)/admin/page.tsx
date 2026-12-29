@@ -12,12 +12,15 @@ import { Button } from "@/components/ui/button";
 import { ADMIN_MODULES } from "@/lib/admin/modules";
 import { useAuth } from "@/hooks/useAuth";
 import { hasModuleAccess } from "@/lib/permissions";
+import { isAdminRole } from "@/lib/roles";
 
 export default function AdminPage() {
   const { user } = useAuth();
 
   const visibleModules = ADMIN_MODULES.filter(
-    (module) => !module.module || hasModuleAccess(user, module.module),
+    (module) =>
+      (!module.adminOnly || isAdminRole(user?.role)) &&
+      (!module.module || hasModuleAccess(user, module.module)),
   );
 
   return (

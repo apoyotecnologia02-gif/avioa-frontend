@@ -144,7 +144,11 @@ export function middleware(request: NextRequest) {
     .sort(([a], [b]) => b.length - a.length)
     .find(([prefix]) => pathname.startsWith(prefix));
 
-  if (matched) {
+  if (pathname.startsWith("/admin/external-access")) {
+    if (!isAdminRole(getRoleFromToken(token))) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+  } else if (matched) {
     const [, requiredModules] = matched;
     if (!hasModuleAccessFromToken(token, requiredModules)) {
       return NextResponse.redirect(new URL("/dashboard", request.url));

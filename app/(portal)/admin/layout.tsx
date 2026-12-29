@@ -57,7 +57,9 @@ export default function AdminLayout({
   if (isLoading) return null;
 
   const visibleAdminModules = ADMIN_MODULES.filter(
-    (mod) => !mod.module || hasModuleAccess(user, mod.module),
+    (mod) =>
+      (!mod.adminOnly || isAdminRole(user?.role)) &&
+      (!mod.module || hasModuleAccess(user, mod.module)),
   );
 
   if (!canEnterAdmin) {

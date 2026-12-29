@@ -8,6 +8,7 @@ export interface AdminModule {
   description: string;
   icon: React.ElementType;
   module?: AppModuleKey;
+  adminOnly?: boolean;
 }
 
 export const ADMIN_MODULES: AdminModule[] = [
@@ -42,6 +43,15 @@ export const ADMIN_MODULES: AdminModule[] = [
     description: "Asignar acceso a módulos por usuario.",
     icon: KeyRound,
     module: "USERS_ADMIN",
+  },
+  {
+    key: "external-access",
+    href: "/admin/external-access",
+    title: "Agentes Externos y API Keys",
+    description:
+      "Gestionar agentes externos, API Keys, permisos por operación y logs.",
+    icon: KeyRound,
+    adminOnly: true,
   },
 ];
 
