@@ -161,7 +161,13 @@ function DestinoField() {
   const { filters, setFilter } = useFlightFilters();
 
   const destinosUnicos = Array.from(
-    new Map(DESTINOS.map((d) => [d.code, d])).values(),
+    new Map(
+      [
+        ...DESTINOS,
+        { name: "Ciudad de Guatemala", code: "GUA" },
+        { name: "Miami", code: "MIA" },
+      ].map((d) => [d.code, d] as const),
+    ).values(),
   );
 
   return (
