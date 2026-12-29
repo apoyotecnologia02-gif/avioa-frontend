@@ -141,7 +141,9 @@ export function GlobalSearch() {
         className="h-9 w-9 shrink-0 max-w-[36vw] px-0 text-muted-foreground sm:w-36 sm:justify-start sm:px-3 md:w-44 xl:w-56"
       >
         <Search className="h-4 w-4 sm:mr-2" />
-        <span className="hidden truncate sm:inline">Buscar en el portal...</span>
+        <span className="hidden truncate sm:inline">
+          Buscar en el portal...
+        </span>
         <kbd className="ml-auto hidden rounded border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground xl:inline">
           ⌘ K
         </kbd>
