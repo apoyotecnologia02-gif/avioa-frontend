@@ -71,6 +71,12 @@ const onVacationForm =
   "https://forms.cloud.microsoft/pages/responsepage.aspx?id=4psVSYo5Z0WsG0I4Zw5h6oGhzQ9Wi2BJhS1lXyOtlvRUN05NQ0xaNTVJTTAyMzcyMTI4VzJGOVJaNS4u&route=shorturl";
 const original =
   "https://docs.google.com/forms/d/e/1FAIpQLScOwyfsKHQC8NBC0Ou-B_ULi1gyUhT2l0wbZ_C8QXBdv6dd4A/viewform";
+function requestStateLabel(record: TransferRequestRecord) {
+  if (record.state === "sent" && record.data.destination === "Palomino")
+    return "Recibida por n8n · entrega por WhatsApp sin verificar";
+  return transferStateLabels[record.state] || record.state;
+}
+
 export default function TransferRequestPanel({
   canEdit,
 }: {
@@ -122,7 +128,7 @@ export default function TransferRequestPanel({
   const op = data.destination
     ? transferOperators[data.destination as keyof typeof transferOperators]
     : null;
-  async function action(payload: unknown) {
+  async function action(payload: { action: string; [key: string]: unknown }) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -140,10 +146,18 @@ export default function TransferRequestPanel({
           error?: string;
         };
       if (!r.ok) throw Error(v.error);
+      if (payload.action === "send") {
+        // Si la recarga falla, no ofrecer un segundo envío de la misma solicitud.
+        const markSent = (record: TransferRequestRecord) =>
+          record.id === payload.id ? { ...record, state: "sent" } : record;
+        setRecords((rows) => rows.map(markSent));
+        setActive((current) => (current ? markSent(current) : null));
+      }
       if (v.record) setActive(v.record);
       await load();
       return true;
     } catch (e) {
+      if (payload.action === "send") await load();
       setError((e as Error).message);
       return false;
     } finally {
@@ -519,7 +533,7 @@ export default function TransferRequestPanel({
                     {operatorFor(active.data).name}
                   </h3>
                   <span className="tr-status">
-                    {transferStateLabels[active.state] || active.state}
+                    {requestStateLabel(active)}
                   </span>
                 </div>
                 <p className="aux-muted">
@@ -582,14 +596,38 @@ export default function TransferRequestPanel({
                     {active.state === "pending" && (
                       <>
                         {operatorFor(active.data).whatsapp ? (
-                          <a
-                            className="tr-whatsapp"
-                            href={transferWhatsApp(active.data)!}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Abrir WhatsApp de Naio ↗
-                          </a>
+                          <>
+                            {active.data.destination === "Palomino" && emailConfigured && (
+                              <Button
+                                type="button"
+                                disabled={busy}
+                                onClick={async () => {
+                                  if (
+                                    !window.confirm(
+                                      "¿Enviar la solicitud de Palomino a Naio por WhatsApp? Si ya la enviaste manualmente, cancela y registra el envío manual.",
+                                    )
+                                  )
+                                    return;
+                                  if (await action({ action: "send", id: active.id }))
+                                    setNotice(
+                                      "n8n recibió la solicitud de Palomino. La entrega por WhatsApp está pendiente de verificación.",
+                                    );
+                                }}
+                              >
+                                <Send size={16} /> Enviar WhatsApp por n8n
+                              </Button>
+                            )}
+                            {!busy && (
+                              <a
+                                className="tr-whatsapp"
+                                href={transferWhatsApp(active.data)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Abrir WhatsApp de Naio manualmente ↗
+                              </a>
+                            )}
+                          </>
                         ) : operatorFor(active.data).emails.length > 0 ? (
                           emailConfigured ? (
                             <Button
@@ -765,7 +803,7 @@ export default function TransferRequestPanel({
                             {r.data.arrivalDate.split("-").reverse().join("/")}
                             <small>{r.data.arrivalTime}</small>
                           </td>
-                          <td>{transferStateLabels[r.state] || r.state}</td>
+                          <td>{requestStateLabel(r)}</td>
                           <td>
                             {r.voucherId ? (
                               <Button

@@ -254,14 +254,17 @@ export default function AuxiliaryDashboard({
       setBusy("");
     }
   }
+  const voucherSearch = useRef(0);
   const loadVouchers = useCallback(
     async (signal?: AbortSignal) => {
+      const search = ++voucherSearch.current;
       const d = await read<{ vouchers: SavedHotelVoucher[] }>(
         "/api/auxiliary-operational/vouchers?q=" +
           encodeURIComponent(voucherQuery),
         { signal },
       );
-      setVouchers(d.vouchers);
+      if (!signal?.aborted && search === voucherSearch.current)
+        setVouchers(d.vouchers);
     },
     [voucherQuery],
   );
@@ -455,6 +458,13 @@ export default function AuxiliaryDashboard({
     }
   }
   function openVoucher(v: SavedHotelVoucher) {
+    if (
+      voucherDirty &&
+      !window.confirm("¿Descartar los cambios sin guardar y abrir este voucher?")
+    )
+      return;
+    setHotels([]);
+    setAvi("");
     setSavedVoucher(v);
     setVoucher({ ...emptyHotelVoucher, ...v.data });
     setTab("voucher");
@@ -462,9 +472,12 @@ export default function AuxiliaryDashboard({
     setNotice("");
   }
   const voucherDirty =
-    savedVoucher &&
     JSON.stringify(voucher) !==
-      JSON.stringify({ ...emptyHotelVoucher, ...savedVoucher.data });
+    JSON.stringify(
+      savedVoucher
+        ? { ...emptyHotelVoucher, ...savedVoucher.data }
+        : newHotelVoucher(),
+    );
   const documentsPanel = (
     <>
       <Card className="mb-5 aux-email-panel">
@@ -833,10 +846,23 @@ export default function AuxiliaryDashboard({
         {tab === "voucher" && (
           <>
             <Card className="mb-5">
-              <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
-                <CardTitle className="flex items-center gap-2 text-lg">
+              <CardHeader className="flex flex-row flex-wrap items-center gap-3 space-y-0">
+                <CardTitle className="mr-auto flex items-center gap-2 text-lg">
                   <Hotel size={21} /> Voucher de hotel
                 </CardTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!!busy}
+                  onClick={() => {
+                    setTab("history");
+                    setNotice("");
+                    setError("");
+                    void loadVouchers().catch((e) => setError(e.message));
+                  }}
+                >
+                  <History size={17} /> Buscar vouchers guardados
+                </Button>
                 <Button
                   variant="outline"
                   type="button"
@@ -1099,10 +1125,19 @@ export default function AuxiliaryDashboard({
         )}
         {tab === "history" && (
           <Card className="mb-5">
-            <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
-              <CardTitle className="flex items-center gap-2 text-lg">
+            <CardHeader className="flex flex-row flex-wrap items-center gap-3 space-y-0">
+              <CardTitle className="mr-auto flex items-center gap-2 text-lg">
                 <History size={21} /> Vouchers guardados
               </CardTitle>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!!busy}
+                onClick={() => setTab("voucher")}
+              >
+                Volver al formulario
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
