@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/axios";
 import { hasModuleAccess, type UserWithModules } from "@/lib/permissions";
 type Data = {
+  protocol: number;
   id: string;
   day: string;
-  items: { key: string; attention: boolean }[];
+  items: { key: string; attention: boolean; expires: string }[];
 };
 const today = () =>
   new Intl.DateTimeFormat("en-CA", {
@@ -44,6 +45,7 @@ export function useOfferBadge(user: UserWithModules | null | undefined) {
         const keys = new Set(Array.isArray(seen) ? seen : []);
         if (!controller.signal.aborted)
           set({
+            protocol: data.protocol,
             id: owner,
             day: data.day,
             items: data.items.filter(
@@ -57,7 +59,7 @@ export function useOfferBadge(user: UserWithModules | null | undefined) {
       }
     }
     void update();
-    const interval = setInterval(update, 180000);
+    const interval = setInterval(update, 30000);
     document.addEventListener("visibilitychange", update);
     window.addEventListener("avioa:extra", update);
     window.addEventListener("storage", update);
@@ -69,7 +71,10 @@ export function useOfferBadge(user: UserWithModules | null | undefined) {
       window.removeEventListener("storage", update);
     };
   }, [id]);
-  const rows = data && data.id === id && data.day === today() ? data.items : [];
+  const rows =
+    data?.protocol === 63 && data.id === id && data.day === today()
+      ? data.items.filter((x) => Date.parse(x.expires) > Date.now())
+      : [];
   return { count: rows.length, warning: rows.some((r) => r.attention) };
 }
 export function OfferBadge({
