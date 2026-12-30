@@ -1,5 +1,8 @@
 "use client";
 import { useState } from "react";
+import "@fontsource/montserrat/latin-300.css";
+import "@fontsource/montserrat/latin-400.css";
+import "@fontsource/montserrat/latin-700.css";
 import { Copy, Code } from "lucide-react";
 import { quickReplyHtml } from "@/lib/auxiliary-operational/domain/quick-reply-html";
 import { Button } from "@/components/ui/button";
