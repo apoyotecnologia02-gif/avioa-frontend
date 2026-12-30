@@ -1,5 +1,6 @@
 "use client";
 
+import { OfferBadge, useOfferBadge } from "../offers-manager/OfferBadge";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -72,6 +73,7 @@ function isGroupActive(group: NavGroup, pathname: string): boolean {
 export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const badge = useOfferBadge(user);
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -211,7 +213,7 @@ export function Sidebar() {
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton isActive={active && !isOpen}>
                             <Icon />
-                            <span>{group.label}</span>
+                            <span>{group.label}</span>{visibleItems.some(v=>v.href==="/portal-offers")&&!isOpen&&<OfferBadge {...badge}/>}
                             <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
@@ -238,7 +240,7 @@ export function Sidebar() {
                                         isMobile && setOpenMobile(false)
                                       }
                                     >
-                                      <span>{item.label}</span>
+                                      <span>{item.label}</span>{item.href==="/portal-offers"&&<OfferBadge {...badge}/>}
                                     </Link>
                                   )}
                                 </SidebarMenuSubButton>
