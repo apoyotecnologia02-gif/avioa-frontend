@@ -1,6 +1,7 @@
 "use client";
 
 import { HorasExtraLiquidacion } from "@/components/nomina/HorasExtraLiquidacion";
+import { MallasNomina } from "@/components/nomina/MallasNomina";
 import { ListaPorColaborador } from "@/components/nomina/ListaPorColaborador";
 import { TablaConsolidada } from "@/components/nomina/TablaConsolidada";
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,7 @@ export default function NominaPage() {
             Contabilidad · Novedades de nómina
           </h1>
           <p className="text-muted-foreground">
-            Vacaciones, ausencias y horas extra aprobadas.
+            Turnos, recargos, vacaciones, ausencias y horas extra aprobadas.
           </p>
         </div>
 
@@ -283,6 +284,13 @@ export default function NominaPage() {
           destacar={!!totales?.sinSoporte}
         />
       </div>
+
+      <MallasNomina
+        key={`${rango.desde}_${rango.hasta}_${userId ?? "todos"}`}
+        desde={rango.desde}
+        hasta={rango.hasta}
+        userId={userId}
+      />
 
       <Tabs value={vista} onValueChange={(v) => setVista(v as typeof vista)}>
         <TabsList>

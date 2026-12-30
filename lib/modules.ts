@@ -16,6 +16,7 @@ export type ModuleKind = "module" | "capability";
 export type AppModuleAction = "create" | "update" | "delete" | "password" | "share";
 
 export const APP_MODULES = [
+  { key: "WORK_SCHEDULES", kind: "module", category: "RRHH", label: "Gestionar mallas de turnos", description: "Crear y administrar mallas propias con empleados de cualquier área" },
   {
     key: "PASSWORD_VAULT",
     kind: "module",

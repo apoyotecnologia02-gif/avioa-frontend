@@ -238,6 +238,11 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Clock,
         items: [
           {
+            href: "/mallas-turnos",
+            label: "Mallas de turnos",
+            module: "WORK_SCHEDULES",
+          },
+          {
             href: "/overtime",
             label: "Horas extra",
             // module: "OVERTIME"
