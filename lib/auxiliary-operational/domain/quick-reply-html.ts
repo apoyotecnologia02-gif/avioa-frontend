@@ -77,7 +77,7 @@ export function quickReplyHtml(text: string): string {
   close();
   return (
     '<style>@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700&display=swap");</style>\n' +
-    `<div style="font-family:${font};font-size:14px;font-weight:300;line-height:1.45;color:${color};background-color:#f8f8f8;padding:20px">\n` +
+    `<div style="font-family:${font};font-size:14px;font-weight:300;line-height:1.45;color:${color};padding:20px">\n` +
     out.join("\n") +
     "\n</div>"
   );
